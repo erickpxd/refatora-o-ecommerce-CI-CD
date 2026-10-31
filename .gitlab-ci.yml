@@ -1,5 +1,6 @@
 stages:
-  - verify
+  - test
+  - build
 
 default:
   image: node:20
@@ -14,10 +15,16 @@ variables:
   DATABASE_URL: "postgresql://ci:ci@localhost:5432/ci"
   JWT_SECRET: "ci-only-secret-not-used-in-production"
 
-verify:
-  stage: verify
+unit-tests:
+  stage: test
   script:
     - npm ci --prefer-offline --no-audit
     - npx prisma generate
     - npm test
+
+build:
+  stage: build
+  script:
+    - npm ci --prefer-offline --no-audit
+    - npx prisma generate
     - npm run build
