@@ -1,0 +1,43 @@
+stages:
+  - test
+  - build
+  - image
+
+default:
+  image: node:20-alpine
+  cache:
+    key: "$CI_PROJECT_ID-$CI_COMMIT_REF_SLUG"
+    paths:
+      - .npm/
+
+variables:
+  npm_config_cache: "$CI_PROJECT_DIR/.npm"
+
+test:
+  stage: test
+  before_script:
+    - npm ci
+    - npx prisma generate
+  script:
+    - npm test
+
+build:
+  stage: build
+  before_script:
+    - npm ci
+    - npx prisma generate
+  script:
+    - npm run build
+
+image:
+  stage: image
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [""]
+  script:
+    - mkdir -p /kaniko/.docker
+    - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
+    - /kaniko/executor --context "$CI_PROJECT_DIR" --dockerfile "$CI_PROJECT_DIR/Dockerfile" --destination "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" --destination "$CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG"
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+    - if: '$CI_COMMIT_TAG'
