@@ -1,6 +1,6 @@
 # Guia de contribuição
 
-[[Voltar ao início|home]]
+[Qualidade](/quality) · [Início](/home)
 
 ## Fluxo recomendado
 
@@ -50,7 +50,7 @@ Quando uma alteração envolve mais de um repositório:
 1. mantenha compatibilidade temporária sempre que possível;
 2. documente a ordem de integração;
 3. vincule as merge requests umas às outras;
-4. atualize [[Arquitetura|architecture]] ou a página técnica correspondente;
+4. atualize [Arquitetura](/architecture) ou a página técnica correspondente;
 5. valide a solução completa pelo Compose.
 
 ## Definição de pronto

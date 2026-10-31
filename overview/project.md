@@ -1,6 +1,6 @@
 # Visão do projeto
 
-[[Voltar ao início|home]]
+[Produto e escopo](/overview) · [Início](/home)
 
 ## Problema
 
@@ -58,5 +58,5 @@ Entregar uma aplicação web funcional que demonstre:
 - notificações push ou por e-mail;
 - servidor e deploy de produção.
 
-Consulte [[Requisitos e escopo|requirements]] para a rastreabilidade detalhada
-e [[Limitações e roadmap|roadmap]] para os próximos passos.
+Consulte [Requisitos e escopo](/overview/requirements) para a rastreabilidade detalhada
+e [Limitações e roadmap](/overview/roadmap) para os próximos passos.

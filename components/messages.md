@@ -1,6 +1,6 @@
 # Serviço de mensagens
 
-[[Voltar ao início|home]]
+[Componentes](/components) · [Início](/home)
 
 Microserviço NestJS responsável por armazenar e consultar conversas. Usa a
 porta `3002`, possui banco PostgreSQL próprio e expõe Swagger em `/docs`.
@@ -62,4 +62,4 @@ evita que o microserviço acesse tabelas pertencentes a outro domínio.
 - dados antigos da tabela `Message` da API legada não são migrados
   automaticamente.
 
-Esses itens estão registrados em [[Limitações e roadmap|roadmap]].
+Esses itens estão registrados em [Limitações e roadmap](/overview/roadmap).

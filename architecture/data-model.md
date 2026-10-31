@@ -1,6 +1,6 @@
 # Modelo de dados
 
-[[Voltar ao início|home]]
+[Arquitetura](/architecture) · [Início](/home)
 
 O Qatu utiliza dois bancos PostgreSQL independentes. Cada serviço é o único
 responsável por seu schema e suas migrations.

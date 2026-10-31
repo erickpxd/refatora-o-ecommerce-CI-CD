@@ -1,24 +1,37 @@
 # Qatu
 
-- [[Início|home]]
-- [[Visão do projeto|project-overview]]
-- [[Requisitos e escopo|requirements]]
-- [[Arquitetura|architecture]]
-- [[Repositórios|repositories]]
+- [Início](/home)
+- **[Começar pelo ambiente](/getting-started)**
 
-## Desenvolvimento
+## 1. Produto e escopo
 
-- [[Preparação do ambiente|getting-started]]
-- [[API principal|api-reference]]
-- [[Aplicação web|web-application]]
-- [[Serviço de mensagens|messages-service]]
-- [[Infraestrutura local|infrastructure]]
-- [[Modelo de dados|data-model]]
-- [[Segurança|security]]
+- [Visão da seção](/overview)
+  - [Visão do projeto](/overview/project)
+  - [Requisitos](/overview/requirements)
+  - [Roadmap](/overview/roadmap)
 
-## Qualidade
+## 2. Arquitetura
 
-- [[Testes e CI|testing-and-ci]]
-- [[Guia de contribuição|contribution-guide]]
-- [[Roadmap|roadmap]]
-- [[Glossário|glossary]]
+- [Visão da arquitetura](/architecture)
+  - [Repositórios](/architecture/repositories)
+  - [Modelo de dados](/architecture/data-model)
+  - [Segurança](/architecture/security)
+
+## 3. Componentes
+
+- [Visão dos componentes](/components)
+  - [API principal](/components/api)
+  - [Aplicação web](/components/web-app)
+  - [Mensagens](/components/messages)
+  - [Infraestrutura](/components/infrastructure)
+
+## 4. Qualidade
+
+- [Visão de qualidade](/quality)
+  - [Testes e CI](/quality/testing-ci)
+  - [Guia de contribuição](/quality/contributing)
+
+## 5. Referência
+
+- [Índice de referência](/reference)
+  - [Glossário](/reference/glossary)

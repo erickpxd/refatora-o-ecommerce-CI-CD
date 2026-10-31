@@ -1,6 +1,6 @@
 # Requisitos e escopo
 
-[[Voltar ao início|home]]
+[Produto e escopo](/overview) · [Início](/home)
 
 Esta página diferencia funcionalidades entregues de itens planejados. O status
 é baseado no código da branch `main` dos quatro repositórios.
@@ -51,5 +51,5 @@ Esta página diferencia funcionalidades entregues de itens planejados. O status
 7. O checkout falha quando não há estoque suficiente.
 8. O remetente de uma mensagem é obtido do JWT, não do corpo da requisição.
 
-Para a implementação técnica, consulte [[API principal|api-reference]] e
-[[Serviço de mensagens|messages-service]].
+Para a implementação técnica, consulte [API principal](/components/api) e
+[Serviço de mensagens](/components/messages).

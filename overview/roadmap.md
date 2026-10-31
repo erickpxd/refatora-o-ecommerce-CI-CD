@@ -1,6 +1,6 @@
 # Limitações e roadmap
 
-[[Voltar ao início|home]]
+[Produto e escopo](/overview) · [Início](/home)
 
 Esta lista registra oportunidades; não representa compromisso de prazo.
 

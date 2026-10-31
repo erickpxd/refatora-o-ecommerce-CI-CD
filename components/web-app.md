@@ -1,6 +1,6 @@
 # Aplicação web
 
-[[Voltar ao início|home]]
+[Componentes](/components) · [Início](/home)
 
 Frontend em Next.js 14 com App Router, React 18, TypeScript e Tailwind CSS. A
 porta de desenvolvimento é `3001`.
@@ -59,5 +59,5 @@ npm test
 npm run build
 ```
 
-Consulte [[Preparação do ambiente|getting-started]] para executar a solução
+Consulte [Preparação do ambiente](/getting-started) para executar a solução
 completa.

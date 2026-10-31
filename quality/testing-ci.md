@@ -1,6 +1,6 @@
 # Testes e integração contínua
 
-[[Voltar ao início|home]]
+[Qualidade](/quality) · [Início](/home)
 
 ## Estratégia
 

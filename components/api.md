@@ -1,6 +1,6 @@
 # API principal
 
-[[Voltar ao início|home]]
+[Componentes](/components) · [Início](/home)
 
 Serviço NestJS responsável pelo domínio principal. A porta padrão é `3000` e a
 documentação Swagger fica em `/api/docs`.
@@ -83,4 +83,4 @@ Exemplo de checkout:
 Os módulos `orders` e `payments` existem como estrutura, mas ainda não possuem
 implementação de negócio completa. Pagamentos reais permanecem fora do escopo.
 
-Consulte [[Modelo de dados|data-model]] e [[Segurança|security]].
+Consulte [Modelo de dados](/architecture/data-model) e [Segurança](/architecture/security).

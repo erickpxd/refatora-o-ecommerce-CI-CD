@@ -1,6 +1,12 @@
 # Arquitetura
 
-[[Voltar ao início|home]]
+[Voltar ao início](/home)
+
+## Páginas desta seção
+
+1. [Repositórios](/architecture/repositories) — divisão e responsabilidades.
+2. [Modelo de dados](/architecture/data-model) — entidades e ownership.
+3. [Segurança](/architecture/security) — controles, segredos e limitações.
 
 ## Visão geral
 
@@ -77,5 +83,5 @@ sequenceDiagram
 | Docker Compose local | Reproduzir toda a solução sem servidor externo |
 | Pipeline apenas de verificação | O projeto não possui ambiente de produção |
 
-Veja também [[Repositórios|repositories]], [[Modelo de dados|data-model]] e
-[[Segurança|security]].
+Veja também [Repositórios](/architecture/repositories), [Modelo de dados](/architecture/data-model) e
+[Segurança](/architecture/security).

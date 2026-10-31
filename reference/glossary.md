@@ -1,6 +1,6 @@
 # Glossário
 
-[[Voltar ao início|home]]
+[Referência](/reference) · [Início](/home)
 
 | Termo | Definição |
 | --- | --- |
@@ -20,5 +20,5 @@
 | Soft delete | Remoção lógica por data, sem apagar imediatamente a linha |
 | Swagger | Interface de documentação e teste de endpoints HTTP |
 
-Para contexto adicional, consulte [[Arquitetura|architecture]] e
-[[Modelo de dados|data-model]].
+Para contexto adicional, consulte [Arquitetura](/architecture) e
+[Modelo de dados](/architecture/data-model).

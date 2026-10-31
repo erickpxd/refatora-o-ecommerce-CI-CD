@@ -1,6 +1,6 @@
 # Segurança
 
-[[Voltar ao início|home]]
+[Arquitetura](/architecture) · [Início](/home)
 
 ## Controles existentes
 
@@ -53,4 +53,4 @@ seguros para desenvolvimento local.
 - a política de CORS depende da configuração correta de ambiente.
 
 Esses pontos devem ser tratados antes de qualquer exposição pública. Consulte
-[[Limitações e roadmap|roadmap]].
+[Limitações e roadmap](/overview/roadmap).

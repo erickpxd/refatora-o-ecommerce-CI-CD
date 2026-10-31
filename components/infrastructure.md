@@ -1,6 +1,6 @@
 # Infraestrutura local
 
-[[Voltar ao início|home]]
+[Componentes](/components) · [Início](/home)
 
 O repositório Qatu Infra contém somente a execução local. Não existem servidor,
 deploy, rollback, Ansible ou publicação automática de imagens.

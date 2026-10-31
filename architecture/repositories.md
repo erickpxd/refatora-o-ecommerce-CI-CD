@@ -1,6 +1,6 @@
 # Repositórios
 
-[[Voltar ao início|home]]
+[Arquitetura](/architecture) · [Início](/home)
 
 Os nomes visíveis foram atualizados, mas os caminhos Git originais permanecem.
 Use as URLs abaixo até que os paths também sejam renomeados no GitLab.

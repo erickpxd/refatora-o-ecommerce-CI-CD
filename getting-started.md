@@ -1,6 +1,6 @@
 # Preparação do ambiente
 
-[[Voltar ao início|home]]
+[Voltar ao início](/home)
 
 ## Pré-requisitos
 
@@ -93,4 +93,4 @@ npm test
 npm run build
 ```
 
-Para falhas comuns, consulte [[Infraestrutura local|infrastructure]].
+Para falhas comuns, consulte [Infraestrutura local](/components/infrastructure).
