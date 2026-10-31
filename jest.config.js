@@ -31,6 +31,8 @@ const customJestConfig = {
         '<rootDir>/cypress/',
     ],
 
+    modulePathIgnorePatterns: ['<rootDir>/.next/'],
+
     // Cobertura de código
     collectCoverageFrom: [
         'services/**/*.{ts,tsx}',
