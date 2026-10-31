@@ -1,0 +1,67 @@
+stages:
+  - validate
+  - deploy
+
+compose:
+  stage: validate
+  image: docker:27-cli
+  script:
+    - cp env/dev.env.example env/dev.env
+    - docker compose --env-file env/dev.env -f docker-compose.dev.yml config --quiet
+    - cp env/prod.env.example env/prod.env
+    - docker compose --env-file env/prod.env -f docker-compose.prod.yml config --quiet
+
+nginx:
+  stage: validate
+  image:
+    name: nginx:alpine
+    entrypoint: [""]
+  script:
+    - apk add --no-cache gettext
+    - printf '127.0.0.1 frontend-blue backend-blue messages-blue\n' >> /etc/hosts
+    - ACTIVE_COLOR=blue envsubst '$ACTIVE_COLOR' < nginx/default.conf.template > /etc/nginx/conf.d/default.conf
+    - nginx -t
+
+ansible:
+  stage: validate
+  image: python:3.12-alpine
+  before_script:
+    - pip install --no-cache-dir ansible-core
+  script:
+    - ansible-playbook --syntax-check -i ansible/hosts.example.ini ansible/deploy.yml
+    - ansible-playbook --syntax-check -i ansible/hosts.example.ini ansible/rollback.yml
+
+.deploy_base:
+  stage: deploy
+  image: python:3.12-slim
+  before_script:
+    - apt-get update -y && apt-get install -y --no-install-recommends openssh-client
+    - pip install --no-cache-dir ansible-core
+    - install -d -m 700 ~/.ssh
+    - printf '%s' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_qatu
+    - chmod 600 ~/.ssh/id_qatu
+    - printf '[prod]\nqatu-prod ansible_host=%s ansible_user=%s\n' "$PROD_HOST" "${PROD_USER:-ubuntu}" > /tmp/hosts.ini
+    - export ANSIBLE_HOST_KEY_CHECKING=False
+    - |
+      SSH_ARGS="-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+      if [ -n "${BASTION_HOST:-}" ]; then
+        SSH_ARGS="$SSH_ARGS -o ProxyJump=${BASTION_USER}@${BASTION_HOST}"
+      fi
+      printf '%s' "$SSH_ARGS" > /tmp/ssh_args
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+
+deploy:production:
+  extends: .deploy_base
+  script:
+    - ansible-playbook -i /tmp/hosts.ini ansible/deploy.yml --private-key ~/.ssh/id_qatu --ssh-common-args "$(cat /tmp/ssh_args)"
+  environment:
+    name: production
+
+rollback:production:
+  extends: .deploy_base
+  script:
+    - ansible-playbook -i /tmp/hosts.ini ansible/rollback.yml --private-key ~/.ssh/id_qatu --ssh-common-args "$(cat /tmp/ssh_args)"
+  environment:
+    name: production
