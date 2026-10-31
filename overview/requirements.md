@@ -35,7 +35,7 @@ Esta página diferencia funcionalidades entregues de itens planejados. O status
 | RNF-04 | Autorização | Guards JWT e de papéis |
 | RNF-05 | Execução reproduzível | Dockerfiles e Docker Compose |
 | RNF-06 | Testes automatizados | Jest em API, app e mensagens |
-| RNF-07 | Verificação contínua | Pipeline `verify` em cada repositório |
+| RNF-07 | Verificação contínua | Estágios explícitos de teste e build nas aplicações |
 | RNF-08 | Segredos fora do Git | Arquivos `.env.example` sem credenciais reais |
 | RNF-09 | Disponibilidade em produção | Não aplicável: não existe servidor atual |
 

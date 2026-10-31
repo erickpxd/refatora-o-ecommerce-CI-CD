@@ -7,12 +7,12 @@
 Cada repositório possui pipeline independente. O objetivo atual é detectar
 regressões; não existe publicação de imagem nem deploy.
 
-| Repositório | Verificações |
-| --- | --- |
-| Qatu API | `npm ci`, Prisma generate, Jest e Nest build |
-| Qatu App | `npm ci`, Jest e Next build |
-| Qatu Mensagens | `npm ci`, Prisma generate, Jest e Nest build |
-| Qatu Infra | validação do Docker Compose |
+| Repositório | Estágio de testes | Estágio de build |
+| --- | --- | --- |
+| Qatu API | Jest após Prisma generate | Nest build |
+| Qatu App | Jest e Testing Library | Next build |
+| Qatu Mensagens | Jest após Prisma generate | Nest build |
+| Qatu Infra | Compose config e `nginx -t` | Não aplicável: não há código compilável |
 
 ## Baseline verificada
 
@@ -29,13 +29,26 @@ projeto.
 
 ## Pipeline
 
-Todas as pipelines usam um único estágio `verify`. Não há:
+Os três repositórios de aplicação possuem estágios explícitos e sequenciais:
+
+1. `test`: instala dependências e executa os testes automatizados;
+2. `build`: reinstala de forma reproduzível e compila a aplicação.
+
+O build só começa depois que o estágio de testes termina com sucesso. O
+repositório de infraestrutura possui somente o estágio `test`, pois contém
+configuração declarativa e não produz binário. Ele valida o Compose e a
+configuração do Nginx.
+
+Não há:
 
 - acesso SSH;
 - credenciais de servidor;
 - Ansible;
 - deploy ou rollback;
 - publicação no Container Registry.
+
+Se o Infra passar a produzir uma imagem customizada ou outro artefato, deverá
+receber também um estágio `build`.
 
 ## Execução local
 
