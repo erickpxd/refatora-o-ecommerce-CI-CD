@@ -1,17 +1,28 @@
-# Qatu App
+# Qatu API
 
-Aplicação web do marketplace Qatu, construída com Next.js, React e Tailwind CSS.
+API principal do marketplace Qatu, construída com NestJS, Prisma e PostgreSQL.
+
+## Responsabilidades
+
+- autenticação e usuários;
+- catálogo, avaliações e comentários;
+- solicitações de vendedor;
+- vendas, pedidos e pagamentos.
+
+Conversas não pertencem a este serviço. Elas são atendidas pelo repositório
+`qatu-mensagens`.
 
 ## Desenvolvimento
 
 ```bash
-cp .env.example .env.local
+cp .env.example .env
 npm ci
+npx prisma migrate dev
+npm run seed:dev
 npm run dev
 ```
 
-O app usa a porta `3001`. Por padrão, as chamadas passam pelo proxy do
-`qatu-infra`: a API principal usa `/api` e mensagens usam `/api/messages`.
+A API usa a porta `3000` e publica Swagger em `/api/docs`.
 
 ## Verificação
 
@@ -20,5 +31,4 @@ npm test
 npm run build
 ```
 
-Para executar toda a solução em containers, consulte o repositório
-`qatu-infra`.
+Para executar a solução completa, use o Compose do repositório `qatu-infra`.

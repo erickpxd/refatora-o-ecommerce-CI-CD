@@ -12,18 +12,19 @@ default:
 
 variables:
   npm_config_cache: "$CI_PROJECT_DIR/.npm"
-  NEXT_TELEMETRY_DISABLED: "1"
-  NEXT_PUBLIC_API_URL: "/api"
-  NEXT_PUBLIC_MESSAGES_URL: "/api/messages"
+  DATABASE_URL: "postgresql://ci:ci@localhost:5432/ci"
+  JWT_SECRET: "ci-only-secret-not-used-in-production"
 
 unit-tests:
   stage: test
   script:
     - npm ci --prefer-offline --no-audit
+    - npx prisma generate
     - npm test -- --runInBand
 
 build:
   stage: build
   script:
     - npm ci --prefer-offline --no-audit
+    - npx prisma generate
     - npm run build
