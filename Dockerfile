@@ -1,54 +1,51 @@
-# Stage 1: Build
+# Stage 1: Build stage
 FROM node:20-alpine AS builder
+
+# Set working directory
 WORKDIR /app
 
-# Copy dependency files
+# Copy package files first (for better layer caching)
 COPY package*.json ./
-COPY prisma ./prisma
 
-# Install dependencies
+# Install all dependencies (including devDependencies for build)
 RUN npm ci
 
 # Copy source code
 COPY . .
 
-# Generate Prisma Client (standard location)
-ENV DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy"
-RUN npx prisma generate
+# Build the Next.js application
+RUN npm run build && npm cache clean --force
 
-# Build the application
-RUN npm run build
-
-# Stage 2: Production
+# Stage 2: Production stage
 FROM node:20-alpine AS runner
+
+# Set working directory
 WORKDIR /app
 
-# Create non-root user
+# Set environment to production
+ENV NODE_ENV=production
+
+# Create non-root user for security
 RUN addgroup --system --gid 1001 nodejs && \
-    adduser --system --uid 1001 nestjs
+    adduser --system --uid 1001 nextjs
 
-# Copy package files
-COPY --from=builder --chown=nestjs:nodejs /app/package*.json ./
+# Copy only necessary files from builder stage
+# Standalone output includes all necessary files in .next/standalone
+# The standalone folder contains server.js and required node_modules
+COPY --from=builder --chown=nextjs:nodejs /app/public ./public
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
-# Copy compiled code
-COPY --from=builder --chown=nestjs:nodejs /app/dist ./dist
+# Switch to non-root user
+USER nextjs
 
-# Copy prisma directory (needed for migrations)
-COPY --from=builder --chown=nestjs:nodejs /app/prisma ./prisma
+# Expose port
+EXPOSE 3001
 
-# Install production dependencies
-RUN npm ci --omit=dev && npm cache clean --force
+# Set environment variable for port
+ENV PORT=3001
+ENV HOSTNAME="0.0.0.0"
 
-# --- CORRECTION ---
-# Remove the old 'generated' copy.
-# Copy the standard Prisma engine location instead:
-COPY --from=builder --chown=nestjs:nodejs /app/node_modules/.prisma ./node_modules/.prisma
-# ------------------
+# Start the application
+CMD ["node", "server.js"]
 
-# Switch user
-USER nestjs
-
-EXPOSE 3000
-
-# Start script
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/src/main.js"]
