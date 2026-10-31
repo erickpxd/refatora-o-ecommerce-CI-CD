@@ -2,13 +2,13 @@
 
 [Arquitetura](/architecture) · [Início](/home)
 
-Os nomes visíveis foram atualizados, mas os caminhos Git originais permanecem.
-Use as URLs abaixo até que os paths também sejam renomeados no GitLab.
+O conteúdo da API e do App foi trocado entre os projetos para permitir o
+renomeio posterior. Use as URLs abaixo enquanto os paths não forem atualizados.
 
 | Nome | Path atual | Repositório |
 | --- | --- | --- |
-| Qatu API | `backend` | [Abrir projeto](https://gitlab.com/jala-university1/cohort-3/PT.CSSA-366.GA.T2.26.M3/SA/quarteto-barbudo/backend) |
-| Qatu App | `frontend` | [Abrir projeto](https://gitlab.com/jala-university1/cohort-3/PT.CSSA-366.GA.T2.26.M3/SA/quarteto-barbudo/frontend) |
+| Qatu API | `frontend` | [Abrir projeto](https://gitlab.com/jala-university1/cohort-3/PT.CSSA-366.GA.T2.26.M3/SA/quarteto-barbudo/frontend) |
+| Qatu App | `backend` | [Abrir projeto](https://gitlab.com/jala-university1/cohort-3/PT.CSSA-366.GA.T2.26.M3/SA/quarteto-barbudo/backend) |
 | Qatu Infra | `infrastructure` | [Abrir projeto](https://gitlab.com/jala-university1/cohort-3/PT.CSSA-366.GA.T2.26.M3/SA/quarteto-barbudo/infrastructure) |
 | Qatu Mensagens | `nginx` | [Abrir projeto](https://gitlab.com/jala-university1/cohort-3/PT.CSSA-366.GA.T2.26.M3/SA/quarteto-barbudo/nginx) |
 

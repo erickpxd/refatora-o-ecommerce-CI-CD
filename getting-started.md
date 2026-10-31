@@ -16,8 +16,8 @@
 mkdir quarteto-barbudo
 cd quarteto-barbudo
 
-git clone git@gitlab.com:jala-university1/cohort-3/PT.CSSA-366.GA.T2.26.M3/SA/quarteto-barbudo/backend.git qatu-api
-git clone git@gitlab.com:jala-university1/cohort-3/PT.CSSA-366.GA.T2.26.M3/SA/quarteto-barbudo/frontend.git qatu-app
+git clone git@gitlab.com:jala-university1/cohort-3/PT.CSSA-366.GA.T2.26.M3/SA/quarteto-barbudo/frontend.git qatu-api
+git clone git@gitlab.com:jala-university1/cohort-3/PT.CSSA-366.GA.T2.26.M3/SA/quarteto-barbudo/backend.git qatu-app
 git clone git@gitlab.com:jala-university1/cohort-3/PT.CSSA-366.GA.T2.26.M3/SA/quarteto-barbudo/infrastructure.git qatu-infra
 git clone git@gitlab.com:jala-university1/cohort-3/PT.CSSA-366.GA.T2.26.M3/SA/quarteto-barbudo/nginx.git qatu-mensagens
 ```
