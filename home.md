@@ -7,6 +7,10 @@ compradores, vendedores e administradores.
 > uma aplicação Next.js e infraestrutura Docker Compose. Não existe servidor
 > de produção nem pipeline de deploy.
 
+## Acesso rápido
+
+- **[Kanban do Quarteto Barbudo](https://gitlab.com/groups/jala-university1/cohort-3/PT.CSSA-366.GA.T2.26.M3/SA/quarteto-barbudo/-/boards#/)** — planejamento e acompanhamento das atividades no GitLab.
+
 ## Ordem de leitura
 
 1. **[Preparação do ambiente](/getting-started)** — clone e execute o projeto.

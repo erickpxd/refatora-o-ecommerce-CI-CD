@@ -2,6 +2,14 @@
 
 [Qualidade](/quality) · [Início](/home)
 
+## Gestão do trabalho
+
+As atividades, prioridades e andamento das entregas são acompanhados no
+[Kanban do Quarteto Barbudo](https://gitlab.com/groups/jala-university1/cohort-3/PT.CSSA-366.GA.T2.26.M3/SA/quarteto-barbudo/-/boards#/).
+
+Antes de iniciar uma mudança, confirme a prioridade do item no quadro e mantenha
+seu status atualizado durante o desenvolvimento e a revisão.
+
 ## Fluxo recomendado
 
 1. Atualize a branch `main` local.

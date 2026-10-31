@@ -2,6 +2,7 @@
 
 - [Início](/home)
 - **[Começar pelo ambiente](/getting-started)**
+- **[Kanban do projeto](https://gitlab.com/groups/jala-university1/cohort-3/PT.CSSA-366.GA.T2.26.M3/SA/quarteto-barbudo/-/boards#/)**
 
 ## 1. Produto e escopo
 
