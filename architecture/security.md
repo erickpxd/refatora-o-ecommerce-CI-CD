@@ -2,6 +2,14 @@
 
 [Arquitetura](/architecture) · [Início](/home)
 
+## Páginas desta seção
+
+1. **[Security Architecture — Design de Segurança](/architecture/security/design)**
+   — entrega do Tópico 5 com Hardening, Zero Trust e Microssegmentação.
+
+Esta página registra o estado atual do código. A página de design descreve os
+controles planejados antes de uma futura implementação em nuvem.
+
 ## Controles existentes
 
 - senhas armazenadas com Argon2;

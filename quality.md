@@ -12,3 +12,10 @@ colaborativo.
 
 As pipelines atuais apenas verificam código e configuração. Não existe deploy
 ou dependência de servidor.
+
+## Segurança e qualidade
+
+O desenho dos controles pertence à seção de Arquitetura. Quality é responsável
+por transformar esses controles em verificações e evidências. Consulte
+[Security Architecture](/architecture/security/design) para os critérios de
+aceite de Hardening, Zero Trust e Microssegmentação.

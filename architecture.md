@@ -6,7 +6,9 @@
 
 1. [Repositórios](/architecture/repositories) — divisão e responsabilidades.
 2. [Modelo de dados](/architecture/data-model) — entidades e ownership.
-3. [Segurança](/architecture/security) — controles, segredos e limitações.
+3. [Segurança](/architecture/security) — controles atuais e limitações.
+   - [Security Architecture](/architecture/security/design) — Hardening, Zero
+     Trust e Microssegmentação para a nuvem.
 
 ## Visão geral
 

@@ -16,6 +16,7 @@
   - [Repositórios](/architecture/repositories)
   - [Modelo de dados](/architecture/data-model)
   - [Segurança](/architecture/security)
+    - [Security Architecture](/architecture/security/design)
 
 ## 3. Componentes
 
