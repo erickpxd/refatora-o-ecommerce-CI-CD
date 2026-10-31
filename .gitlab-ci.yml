@@ -1,9 +1,20 @@
 stages:
-  - verify
+  - test
 
-verify:
-  stage: verify
+test:compose:
+  stage: test
   image: docker:27-cli
   interruptible: true
   script:
     - docker compose --env-file env/dev.env.example -f docker-compose.dev.yml config --no-path-resolution --quiet
+
+test:nginx:
+  stage: test
+  image:
+    name: nginx:alpine
+    entrypoint: [""]
+  interruptible: true
+  script:
+    - printf '127.0.0.1 frontend-dev backend-dev messages-dev\n' >> /etc/hosts
+    - ACTIVE_COLOR=dev envsubst '$ACTIVE_COLOR' < nginx/default.conf.template > /etc/nginx/conf.d/default.conf
+    - nginx -t
