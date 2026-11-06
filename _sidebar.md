@@ -33,7 +33,12 @@
   - [Testes e CI](/quality/testing-ci)
   - [Guia de contribuição](/quality/contributing)
 
-## 5. Referência
+## 5. Administração de sistemas
+
+- [Visão da seção](/sysadmin)
+  - [Containers e Container Registry](/sysadmin/containers)
+
+## 6. Referência
 
 - [Índice de referência](/reference)
   - [Glossário](/reference/glossary)

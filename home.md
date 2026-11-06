@@ -4,8 +4,16 @@ Documentação oficial do **Qatu**, um marketplace acadêmico que conecta
 compradores, vendedores e administradores.
 
 > **Estado atual:** ambiente local com quatro repositórios, duas APIs NestJS,
-> uma aplicação Next.js e infraestrutura Docker Compose. Não existe servidor
-> de produção nem pipeline de deploy.
+> uma aplicação Next.js e infraestrutura Docker Compose. As imagens da API e do
+> App estão publicadas no GitLab Container Registry. Não existe servidor de
+> produção nem pipeline de deploy.
+
+## Contexto acadêmico
+
+O Qatu foi construído na disciplina **Desenvolvimento de Software 4**. Agora o
+grupo trabalha com o mesmo projeto na disciplina **Administração de Sistemas**,
+e por isso as imagens dos serviços passaram a ser versionadas no GitLab
+Container Registry. Veja [Administração de sistemas](/sysadmin).
 
 ## Acesso rápido
 
@@ -18,7 +26,8 @@ compradores, vendedores e administradores.
 3. **[Arquitetura](/architecture)** — conheça fronteiras, dados e segurança.
 4. **[Componentes](/components)** — consulte cada aplicação e serviço.
 5. **[Qualidade](/quality)** — testes, pipeline e contribuição.
-6. **[Referência](/reference)** — glossário e consulta rápida.
+6. **[Administração de sistemas](/sysadmin)** — imagens, containers e registry.
+7. **[Referência](/reference)** — glossário e consulta rápida.
 
 ## Estrutura da documentação
 
@@ -28,6 +37,7 @@ compradores, vendedores e administradores.
 | [Arquitetura](/architecture) | Repositórios, modelo de dados e segurança |
 | [Componentes](/components) | API, frontend, mensagens e infraestrutura |
 | [Qualidade](/quality) | Testes, CI e processo de contribuição |
+| [Administração de sistemas](/sysadmin) | Build, `docker run`, Compose e Container Registry |
 | [Referência](/reference) | Termos e conceitos do projeto |
 
 ## Componentes do sistema
@@ -47,4 +57,4 @@ compradores, vendedores e administradores.
 3. Usar caminhos absolutos da wiki nos links internos.
 4. Atualizar a documentação no mesmo ciclo da mudança de código.
 
-Última revisão estrutural: **31 de outubro de 2026**.
+Última revisão estrutural: **6 de novembro de 2026**.

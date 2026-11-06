@@ -5,7 +5,7 @@
 ## Estratégia
 
 Cada repositório possui pipeline independente. O objetivo atual é detectar
-regressões; não existe publicação de imagem nem deploy.
+regressões; a pipeline não publica imagens nem faz deploy.
 
 | Repositório | Estágio de testes | Estágio de build |
 | --- | --- | --- |
@@ -45,7 +45,10 @@ Não há:
 - credenciais de servidor;
 - Ansible;
 - deploy ou rollback;
-- publicação no Container Registry.
+- publicação automática no Container Registry.
+
+As imagens existentes no registry foram publicadas manualmente na etapa de
+[Administração de sistemas](/sysadmin/containers).
 
 Se o Infra passar a produzir uma imagem customizada ou outro artefato, deverá
 receber também um estágio `build`.

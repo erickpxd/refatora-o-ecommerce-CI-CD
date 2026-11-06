@@ -16,6 +16,8 @@ Esta lista registra oportunidades; não representa compromisso de prazo.
 ## Prioridade média
 
 - [ ] Adicionar testes de integração do gateway Nginx à pipeline.
+- [ ] Publicar a imagem do serviço de mensagens no Container Registry.
+- [ ] Automatizar build e push das imagens na pipeline.
 - [ ] Ampliar testes do serviço de mensagens.
 - [ ] Implementar refresh token e estratégia de revogação.
 - [ ] Criar auditoria para ações administrativas.
@@ -40,7 +42,7 @@ necessário definir separadamente:
 - backups dos dois bancos;
 - observabilidade;
 - estratégia de migrations;
-- publicação de imagens;
+- publicação de imagens (hoje manual, ver [Containers](/sysadmin/containers));
 - deploy e rollback.
 
 Nenhuma automação de produção deve ser adicionada antes dessas decisões.

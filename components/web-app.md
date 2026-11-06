@@ -29,6 +29,7 @@ services/     clientes HTTP
 context/      autenticação compartilhada
 constants/    constantes da aplicação
 __tests__/    testes Jest e Testing Library
+cypress/      testes end-to-end com Cypress
 ```
 
 A organização segue uma separação inspirada em MVVM: Views renderizam a

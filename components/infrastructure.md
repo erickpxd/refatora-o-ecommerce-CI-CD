@@ -3,7 +3,9 @@
 [Componentes](/components) · [Início](/home)
 
 O repositório Qatu Infra contém somente a execução local. Não existem servidor,
-deploy, rollback, Ansible ou publicação automática de imagens.
+deploy, rollback ou Ansible. As imagens da API e do App foram publicadas
+manualmente no Container Registry; consulte
+[Containers e Container Registry](/sysadmin/containers).
 
 ## Serviços do Compose
 

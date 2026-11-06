@@ -2,6 +2,12 @@
 
 [Produto e escopo](/overview) · [Início](/home)
 
+## Contexto acadêmico
+
+O projeto foi desenvolvido na disciplina Desenvolvimento de Software 4 e segue
+agora na disciplina Administração de Sistemas, com foco em containers e
+publicação de imagens. Consulte [Administração de sistemas](/sysadmin).
+
 ## Problema
 
 O Qatu oferece um ambiente digital no qual usuários podem descobrir produtos,
