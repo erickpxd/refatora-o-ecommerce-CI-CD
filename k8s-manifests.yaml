@@ -1,0 +1,551 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    kompose.cmd: /tmp/kompose convert -f docker-compose.dev.yml -o k8s
+    kompose.version: 1.38.0 (a8f5d1cbd)
+  labels:
+    io.kompose.service: api
+  name: api
+spec:
+  ports:
+    - name: "3000"
+      port: 3000
+      targetPort: 3000
+  selector:
+    io.kompose.service: api
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    kompose.cmd: /tmp/kompose convert -f docker-compose.dev.yml -o k8s
+    kompose.version: 1.38.0 (a8f5d1cbd)
+  labels:
+    io.kompose.service: api-db
+  name: api-db
+spec:
+  ports:
+    - name: "5432"
+      port: 5432
+      targetPort: 5432
+  selector:
+    io.kompose.service: api-db
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    kompose.cmd: /tmp/kompose convert -f docker-compose.dev.yml -o k8s
+    kompose.version: 1.38.0 (a8f5d1cbd)
+  labels:
+    io.kompose.service: frontend
+  name: frontend
+spec:
+  ports:
+    - name: "3001"
+      port: 3001
+      targetPort: 3001
+  selector:
+    io.kompose.service: frontend
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    kompose.cmd: /tmp/kompose convert -f docker-compose.dev.yml -o k8s
+    kompose.version: 1.38.0 (a8f5d1cbd)
+  labels:
+    io.kompose.service: messages
+  name: messages
+spec:
+  ports:
+    - name: "3002"
+      port: 3002
+      targetPort: 3002
+  selector:
+    io.kompose.service: messages
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    kompose.cmd: /tmp/kompose convert -f docker-compose.dev.yml -o k8s
+    kompose.version: 1.38.0 (a8f5d1cbd)
+  labels:
+    io.kompose.service: messages-db
+  name: messages-db
+spec:
+  ports:
+    - name: "5432"
+      port: 5432
+      targetPort: 5432
+  selector:
+    io.kompose.service: messages-db
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    kompose.cmd: /tmp/kompose convert -f docker-compose.dev.yml -o k8s
+    kompose.version: 1.38.0 (a8f5d1cbd)
+  labels:
+    io.kompose.service: proxy
+  name: proxy
+spec:
+  type: NodePort
+  ports:
+    - name: "80"
+      port: 80
+      targetPort: 80
+      nodePort: 30080
+  selector:
+    io.kompose.service: proxy
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    kompose.cmd: /tmp/kompose convert -f docker-compose.dev.yml -o k8s
+    kompose.version: 1.38.0 (a8f5d1cbd)
+  labels:
+    io.kompose.service: api
+  name: api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      io.kompose.service: api
+  template:
+    metadata:
+      annotations:
+        kompose.cmd: /tmp/kompose convert -f docker-compose.dev.yml -o k8s
+        kompose.version: 1.38.0 (a8f5d1cbd)
+      labels:
+        io.kompose.service: api
+    spec:
+      containers:
+        - env:
+            - name: CORS_ORIGINS
+              value: http://localhost,http://localhost:3001
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: qatu-secrets
+                  key: API_DATABASE_URL
+            - name: FEATURE_NEW_CHECKOUT
+              value: "false"
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: qatu-secrets
+                  key: JWT_SECRET
+            - name: NODE_ENV
+              value: development
+            - name: PORT
+              value: "3000"
+          image: qatu-api:local
+          imagePullPolicy: Never
+          livenessProbe:
+            tcpSocket:
+              port: 3000
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /products/all
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          name: api
+          ports:
+            - containerPort: 3000
+              protocol: TCP
+      restartPolicy: Always
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    kompose.cmd: /tmp/kompose convert -f docker-compose.dev.yml -o k8s
+    kompose.version: 1.38.0 (a8f5d1cbd)
+  labels:
+    io.kompose.service: api-db
+  name: api-db
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      io.kompose.service: api-db
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        kompose.cmd: /tmp/kompose convert -f docker-compose.dev.yml -o k8s
+        kompose.version: 1.38.0 (a8f5d1cbd)
+      labels:
+        io.kompose.service: api-db
+    spec:
+      containers:
+        - env:
+            - name: POSTGRES_DB
+              value: qatu
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: qatu-secrets
+                  key: API_POSTGRES_PASSWORD
+            - name: POSTGRES_USER
+              value: qatu
+          image: postgres:15-alpine
+          livenessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+            failureThreshold: 10
+            periodSeconds: 5
+            timeoutSeconds: 3
+          readinessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+            periodSeconds: 5
+          name: api-db
+          ports:
+            - containerPort: 5432
+              protocol: TCP
+          volumeMounts:
+            - mountPath: /var/lib/postgresql/data
+              name: api-pgdata
+      restartPolicy: Always
+      volumes:
+        - name: api-pgdata
+          persistentVolumeClaim:
+            claimName: api-pgdata
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels:
+    io.kompose.service: api-pgdata
+  name: api-pgdata
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    kompose.cmd: /tmp/kompose convert -f docker-compose.dev.yml -o k8s
+    kompose.version: 1.38.0 (a8f5d1cbd)
+  labels:
+    io.kompose.service: frontend
+  name: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      io.kompose.service: frontend
+  template:
+    metadata:
+      annotations:
+        kompose.cmd: /tmp/kompose convert -f docker-compose.dev.yml -o k8s
+        kompose.version: 1.38.0 (a8f5d1cbd)
+      labels:
+        io.kompose.service: frontend
+    spec:
+      containers:
+        - env:
+            - name: HOSTNAME
+              value: 0.0.0.0
+            - name: NEXT_PUBLIC_API_URL
+              value: /api
+            - name: NEXT_PUBLIC_MESSAGES_URL
+              value: /api/messages
+            - name: PORT
+              value: "3001"
+          image: qatu-app:local
+          imagePullPolicy: Never
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 3001
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 3001
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          name: frontend
+          ports:
+            - containerPort: 3001
+              protocol: TCP
+      restartPolicy: Always
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    kompose.cmd: /tmp/kompose convert -f docker-compose.dev.yml -o k8s
+    kompose.version: 1.38.0 (a8f5d1cbd)
+  labels:
+    io.kompose.service: messages
+  name: messages
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      io.kompose.service: messages
+  template:
+    metadata:
+      annotations:
+        kompose.cmd: /tmp/kompose convert -f docker-compose.dev.yml -o k8s
+        kompose.version: 1.38.0 (a8f5d1cbd)
+      labels:
+        io.kompose.service: messages
+    spec:
+      containers:
+        - env:
+            - name: CORS_ORIGINS
+              value: http://localhost,http://localhost:3001
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: qatu-secrets
+                  key: MESSAGES_DATABASE_URL
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: qatu-secrets
+                  key: JWT_SECRET
+            - name: PORT
+              value: "3002"
+          image: qatu-mensagens:local
+          imagePullPolicy: Never
+          livenessProbe:
+            tcpSocket:
+              port: 3002
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3002
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          name: messages
+          ports:
+            - containerPort: 3002
+              protocol: TCP
+      restartPolicy: Always
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    kompose.cmd: /tmp/kompose convert -f docker-compose.dev.yml -o k8s
+    kompose.version: 1.38.0 (a8f5d1cbd)
+  labels:
+    io.kompose.service: messages-db
+  name: messages-db
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      io.kompose.service: messages-db
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        kompose.cmd: /tmp/kompose convert -f docker-compose.dev.yml -o k8s
+        kompose.version: 1.38.0 (a8f5d1cbd)
+      labels:
+        io.kompose.service: messages-db
+    spec:
+      containers:
+        - env:
+            - name: POSTGRES_DB
+              value: qatu_messages
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: qatu-secrets
+                  key: MESSAGES_POSTGRES_PASSWORD
+            - name: POSTGRES_USER
+              value: qatu_messages
+          image: postgres:15-alpine
+          livenessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+            failureThreshold: 10
+            periodSeconds: 5
+            timeoutSeconds: 3
+          readinessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+            periodSeconds: 5
+          name: messages-db
+          ports:
+            - containerPort: 5432
+              protocol: TCP
+          volumeMounts:
+            - mountPath: /var/lib/postgresql/data
+              name: messages-pgdata
+      restartPolicy: Always
+      volumes:
+        - name: messages-pgdata
+          persistentVolumeClaim:
+            claimName: messages-pgdata
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels:
+    io.kompose.service: messages-pgdata
+  name: messages-pgdata
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    kompose.cmd: /tmp/kompose convert -f docker-compose.dev.yml -o k8s
+    kompose.version: 1.38.0 (a8f5d1cbd)
+  labels:
+    io.kompose.service: proxy
+  name: proxy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      io.kompose.service: proxy
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        kompose.cmd: /tmp/kompose convert -f docker-compose.dev.yml -o k8s
+        kompose.version: 1.38.0 (a8f5d1cbd)
+      labels:
+        io.kompose.service: proxy
+    spec:
+      containers:
+        - image: nginx:alpine
+          name: proxy
+          ports:
+            - containerPort: 80
+              protocol: TCP
+          volumeMounts:
+            - mountPath: /etc/nginx/templates/default.conf.template
+              name: proxy-cm0
+              readOnly: true
+              subPath: default.conf.template
+      restartPolicy: Always
+      volumes:
+        - configMap:
+            items:
+              - key: default.conf.template
+                path: default.conf.template
+            name: proxy-cm0
+          name: proxy-cm0
+
+---
+apiVersion: v1
+data:
+  default.conf.template: |
+    upstream frontend_upstream {
+        server frontend:3001;
+    }
+
+    upstream api_upstream {
+        server api:3000;
+    }
+
+    upstream messages_upstream {
+        server messages:3002;
+    }
+
+    server {
+        listen 80;
+        server_name _;
+
+        location / {
+            proxy_pass http://frontend_upstream;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+
+        location = /api/messages {
+            proxy_pass http://messages_upstream/messages;
+            proxy_set_header Authorization $http_authorization;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+
+        location /api/messages/ {
+            proxy_pass http://messages_upstream/messages/;
+            proxy_set_header Authorization $http_authorization;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+
+        location /api/ {
+            proxy_pass http://api_upstream/;
+            proxy_set_header Authorization $http_authorization;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+    }
+kind: ConfigMap
+metadata:
+  annotations:
+    use-subpath: "true"
+  labels:
+    io.kompose.service: proxy
+  name: proxy-cm0
+

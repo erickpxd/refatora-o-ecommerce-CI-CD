@@ -36,8 +36,9 @@ services:
     networks: [qatu-dev]
 
   api:
+    image: qatu-api:local
     build:
-      context: ../qatu-api
+      context: ../frontend
       dockerfile: Dockerfile
     restart: unless-stopped
     environment:
@@ -62,8 +63,9 @@ services:
         aliases: [backend-dev]
 
   messages:
+    image: qatu-mensagens:local
     build:
-      context: ../qatu-mensagens
+      context: ../nginx
       dockerfile: Dockerfile
     restart: unless-stopped
     environment:
@@ -86,8 +88,9 @@ services:
         aliases: [messages-dev]
 
   frontend:
+    image: qatu-app:local
     build:
-      context: ../qatu-app
+      context: ../backend
       dockerfile: Dockerfile
     restart: unless-stopped
     environment:
