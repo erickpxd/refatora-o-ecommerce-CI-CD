@@ -1,6 +1,8 @@
 stages:
+  - lint
   - test
   - build
+  - package
 
 default:
   image: node:20
@@ -16,14 +18,57 @@ variables:
   NEXT_PUBLIC_API_URL: "/api"
   NEXT_PUBLIC_MESSAGES_URL: "/api/messages"
 
+.ci-rules:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH =~ /^feature\/.*/'
+
+lint:
+  stage: lint
+  rules: !reference [.ci-rules, rules]
+  script:
+    - npm ci --prefer-offline --no-audit
+    - npm run lint
+
 unit-tests:
   stage: test
+  rules: !reference [.ci-rules, rules]
   script:
     - npm ci --prefer-offline --no-audit
     - npm test -- --runInBand
 
 build:
   stage: build
+  rules: !reference [.ci-rules, rules]
   script:
     - npm ci --prefer-offline --no-audit
     - npm run build
+
+docker:validate:
+  stage: package
+  image: docker:27
+  services:
+    - docker:27-dind
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH =~ /^feature\/.*/'
+  script:
+    - docker build -t "$CI_REGISTRY_IMAGE:ci-$CI_COMMIT_SHORT_SHA" .
+
+docker:publish:
+  stage: package
+  image: docker:27
+  services:
+    - docker:27-dind
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    - docker build -t "$CI_REGISTRY_IMAGE:latest" -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" .
+    - docker push "$CI_REGISTRY_IMAGE:latest"
+    - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
