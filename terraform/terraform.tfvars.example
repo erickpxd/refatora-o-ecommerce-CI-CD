@@ -1,0 +1,33 @@
+# Copie para terraform.tfvars localmente (nunca commitar segredos reais).
+kubeconfig_path = "~/.kube/config"
+namespace       = "qatu"
+
+images = {
+  frontend = "registry.gitlab.com/jala-university1/cohort-3/pt.cssa-366.ga.t2.26.m3/sa/quarteto-barbudo/backend:latest"
+  api      = "registry.gitlab.com/jala-university1/cohort-3/pt.cssa-366.ga.t2.26.m3/sa/quarteto-barbudo/frontend:latest"
+  messages = "registry.gitlab.com/jala-university1/cohort-3/pt.cssa-366.ga.t2.26.m3/sa/quarteto-barbudo/nginx:latest"
+  postgres = "postgres:15-alpine"
+  proxy    = "nginx:alpine"
+}
+
+ports = {
+  frontend        = 3001
+  api             = 3000
+  messages        = 3002
+  postgres        = 5432
+  proxy_http      = 80
+  proxy_node_port = 30080
+}
+
+routes = {
+  frontend = "/"
+  api      = "/api/"
+  messages = "/api/messages"
+}
+
+cors_origins = "http://localhost,http://localhost:3001,http://192.168.15.143:30080"
+
+# Credenciais de Container Registry privado (fornecer via TF_VAR_registry_username / TF_VAR_registry_password no CI/CD):
+# registry_username = "<deploy-token-user>"
+# registry_password = "<deploy-token-secret>"
+

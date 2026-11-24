@@ -1,6 +1,6 @@
 # Qatu Infra
 
-Infraestrutura local dos quatro repositórios Qatu.
+Infraestrutura local e provisionamento IaC (Terraform + MicroK8s) dos quatro repositórios Qatu.
 
 ## Repositórios esperados
 
@@ -14,7 +14,9 @@ quarteto-barbudo/
 └── qatu-mensagens/
 ```
 
-## Desenvolvimento local
+> Nesta cópia local de trabalho, os diretórios `frontend`, `backend` e `nginx` correspondem, respectivamente, aos projetos **Qatu API** (`qatu-api`), **Qatu App** (`qatu-app`) e **Qatu Mensagens** (`qatu-mensagens`).
+
+## Desenvolvimento local (Docker Compose)
 
 ```bash
 cp env/dev.env.example env/dev.env
@@ -30,67 +32,50 @@ Serviços disponíveis:
 - mensagens direto: `http://localhost:3002`.
 
 Os serviços `qatu-api` e `qatu-mensagens` usam bancos PostgreSQL separados.
-O mesmo `JWT_SECRET` é usado apenas para que mensagens valide os tokens emitidos
-pela API.
+O mesmo `JWT_SECRET` é usado para que `qatu-mensagens` valide os tokens JWT emitidos pela API.
 
-## Pipeline
+## Provisionamento MicroK8s com Terraform (`terraform/`)
 
-A pipeline apenas valida o arquivo Docker Compose. Não há publicação de imagem,
-deploy, acesso SSH ou dependência de servidor.
+A configuração IaC em `terraform/` provisiona toda a stack no namespace dedicado `qatu` usando o provider `hashicorp/kubernetes` e backend de estado armazenado no próprio cluster (`backend "kubernetes"` em `kube-system`):
 
-## MicroK8s
+- `terraform/versions.tf` e `terraform/providers.tf`: versões, backend Kubernetes e conexão via `kubeconfig`.
+- `terraform/variables.tf`: variáveis reutilizáveis para namespace, imagens do GitLab Container Registry, portas internas/NodePort, rotas do proxy, réplicas e credenciais.
+- `terraform/main.tf`: `Namespace`, `Secret` de aplicação (`qatu-secrets`), `Secret` `docker-registry` (`gitlab-registry-auth`), `PersistentVolumeClaim`s (`api-pgdata`, `messages-pgdata`) e `ConfigMap` (`proxy-cm0`) parametrizado com rotas e portas.
+- `terraform/workloads.tf`: `Deployment`s e pods de `api-db`, `messages-db`, `api`, `messages`, `frontend` e `proxy`.
+- `terraform/services.tf`: `Service`s `ClusterIP` internos e `NodePort` (`30080`) no `proxy`.
+- `terraform/outputs.tf`: outputs para monitoramento e integração (`namespace`, `deployments`, `services`, `routes`, `proxy_node_port`, `monitoring_endpoints`).
 
-O Compose da aplicação usa três repositórios irmãos. Nesta cópia, os diretórios
-`frontend`, `backend` e `nginx` correspondem, respectivamente, aos projetos
-Qatu API, Qatu App e Qatu Mensagens; os contextos de build já apontam para esses
-diretórios. O serviço de proxy é mantido pelo repositório `infrastructure`.
-
-O arquivo `k8s-manifests.yaml` foi gerado a partir do Compose com Kompose e
-revisado para o cluster local: nomes de imagens, probes, PVCs, segredo,
-roteamento do proxy e exposição por NodePort. `depends_on` do Compose não define
-ordem de inicialização no Kubernetes; os pods reiniciam até os bancos estarem
-prontos.
-
-### 1. Build das imagens no computador hospedeiro
-
-Execute dentro do diretório `infrastructure`, com os quatro repositórios irmãos
-presentes:
+### Execução manual na VM MicroK8s
 
 ```bash
-docker compose --env-file env/dev.env.example -f docker-compose.dev.yml build api messages frontend
-docker save -o /tmp/qatu-local-images.tar qatu-api:local qatu-mensagens:local qatu-app:local
-scp /tmp/qatu-local-images.tar barbudos@192.168.1.104:/tmp/
-scp k8s-manifests.yaml barbudos@192.168.1.104:/tmp/
-scp env/k8s-secret.env.example barbudos@192.168.1.104:/tmp/k8s-secret.env
+cd terraform
+cp terraform.tfvars.example terraform.tfvars
+# Opcional: export TF_VAR_registry_username="<deploy-user>" TF_VAR_registry_password="<deploy-token>"
+terraform init
+terraform fmt -check -recursive
+terraform validate
+terraform plan -out=tfplan
+terraform apply tfplan
+terraform output
 ```
 
-Se o endereço da VM mudar, substitua `192.168.1.104` pelo IPv4 atual. As
-credenciais de `k8s-secret.env.example` são somente para laboratório local; use
-valores próprios se o ambiente for compartilhado.
-
-### 2. Importar e implantar na VM
-
-Na sessão SSH da VM:
+### Verificação no cluster
 
 ```bash
-sudo microk8s ctr image import /tmp/qatu-local-images.tar
-sudo microk8s kubectl create secret generic qatu-secrets --from-env-file=/tmp/k8s-secret.env --dry-run=client -o yaml | sudo microk8s kubectl apply -f -
-sudo microk8s kubectl apply -f /tmp/k8s-manifests.yaml
-sudo microk8s kubectl get pods,services,pvc
+microk8s kubectl get namespace,pods,deployments,services,pvc -n qatu
+curl -i http://127.0.0.1:30080/
+curl -i http://127.0.0.1:30080/api/products/all
 ```
 
-O proxy fica acessível na porta `30080` do nó. Para testar a partir do
-computador hospedeiro:
+## Pipeline CI/CD (GitLab)
 
-```bash
-curl -i http://192.168.1.104:30080/
-curl -i http://192.168.1.104:30080/api/products/all
-```
-
-Se algum pod não ficar `Running` ou `Ready`, consulte os eventos e logs:
-
-```bash
-sudo microk8s kubectl describe pods
-sudo microk8s kubectl logs deployment/api
-sudo microk8s kubectl logs deployment/messages
-```
+- **Repositórios de aplicação (`Qatu-app`, `Qatu-api`, `Qatu-mensagens`)**:
+  - `lint`: análise estática (ESLint / `next lint`).
+  - `unit-tests`: geração do Prisma Client (quando aplicável) e testes unitários (`Jest`).
+  - `build`: compilação da aplicação (`Next.js` / `NestJS`).
+  - `package`: validação de build Docker em MRs/branches `feature/*` e publicação no **GitLab Container Registry** (`:latest` e `:$CI_COMMIT_SHORT_SHA`) na `main`.
+- **Repositório `Qatu-infra`**:
+  - `validate`: `docker compose config`, `nginx -t`, `terraform fmt -check` e `terraform validate`.
+  - `plan`: `terraform plan` executado no runner `microk8s` da VM `barbudosserver`.
+  - `deploy`: `terraform apply -auto-approve` + `rollout restart` para puxar a última imagem do Registry e aguardar os rollouts.
+  - `verify`: `terraform output`, listagem dos recursos no namespace `qatu` e testes `curl`.
