@@ -1,20 +1,100 @@
 stages:
-  - test
+  - validate
+  - plan
+  - deploy
+  - verify
 
-test:compose:
-  stage: test
+variables:
+  TF_ROOT: "terraform"
+  TF_IN_AUTOMATION: "true"
+  KUBE_CONFIG_PATH: "$HOME/.kube/config"
+  TF_VAR_kubeconfig_path: "$HOME/.kube/config"
+
+.ci-rules:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH =~ /^feature\/.*/'
+
+validate:compose:
+  stage: validate
   image: docker:27-cli
   interruptible: true
+  rules: !reference [.ci-rules, rules]
   script:
     - docker compose --env-file env/dev.env.example -f docker-compose.dev.yml config --no-path-resolution --quiet
 
-test:nginx:
-  stage: test
+validate:nginx:
+  stage: validate
   image:
     name: nginx:alpine
     entrypoint: [""]
   interruptible: true
+  rules: !reference [.ci-rules, rules]
   script:
     - printf '127.0.0.1 frontend-dev backend-dev messages-dev\n' >> /etc/hosts
     - ACTIVE_COLOR=dev envsubst '$ACTIVE_COLOR' < nginx/default.conf.template > /etc/nginx/conf.d/default.conf
     - nginx -t
+
+validate:terraform:
+  stage: validate
+  image:
+    name: hashicorp/terraform:1.9
+    entrypoint: [""]
+  interruptible: true
+  rules: !reference [.ci-rules, rules]
+  script:
+    - terraform -chdir="$TF_ROOT" fmt -check -recursive
+    - terraform -chdir="$TF_ROOT" init -backend=false -input=false
+    - terraform -chdir="$TF_ROOT" validate
+
+terraform:plan:
+  stage: plan
+  tags:
+    - microk8s
+  rules: !reference [.ci-rules, rules]
+  script:
+    - terraform -chdir="$TF_ROOT" init -input=false -reconfigure
+    - terraform -chdir="$TF_ROOT" plan -input=false -no-color -out=tfplan
+    - terraform -chdir="$TF_ROOT" show -no-color tfplan > terraform-plan.txt
+  artifacts:
+    paths:
+      - terraform/tfplan
+      - terraform-plan.txt
+    expire_in: 7 days
+
+terraform:apply:
+  stage: deploy
+  tags:
+    - microk8s
+  needs:
+    - terraform:plan
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  script:
+    - terraform -chdir="$TF_ROOT" init -input=false -reconfigure
+    - terraform -chdir="$TF_ROOT" apply -input=false -auto-approve
+    - NS="$(terraform -chdir="$TF_ROOT" output -raw namespace)"
+    - microk8s kubectl rollout restart deployment/frontend deployment/api deployment/messages -n "$NS"
+    - microk8s kubectl rollout status deployment/api-db -n "$NS" --timeout=180s
+    - microk8s kubectl rollout status deployment/messages-db -n "$NS" --timeout=180s
+    - microk8s kubectl rollout status deployment/api -n "$NS" --timeout=180s
+    - microk8s kubectl rollout status deployment/messages -n "$NS" --timeout=180s
+    - microk8s kubectl rollout status deployment/frontend -n "$NS" --timeout=180s
+    - microk8s kubectl rollout status deployment/proxy -n "$NS" --timeout=180s
+
+verify:deployment:
+  stage: verify
+  tags:
+    - microk8s
+  needs:
+    - terraform:apply
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  script:
+    - terraform -chdir="$TF_ROOT" init -input=false -reconfigure
+    - terraform -chdir="$TF_ROOT" output
+    - NS="$(terraform -chdir="$TF_ROOT" output -raw namespace)"
+    - NODE_PORT="$(terraform -chdir="$TF_ROOT" output -raw proxy_node_port)"
+    - microk8s kubectl get namespace,pods,deployments,services,pvc -n "$NS"
+    - curl -fsS -i "http://127.0.0.1:${NODE_PORT}/" | head -n 20
+    - curl -fsS -i "http://127.0.0.1:${NODE_PORT}/api/products/all"
