@@ -7,13 +7,18 @@ stages:
 variables:
   TF_ROOT: "terraform"
   TF_IN_AUTOMATION: "true"
-  KUBE_CONFIG_PATH: "$HOME/.kube/config"
-  TF_VAR_kubeconfig_path: "$HOME/.kube/config"
 
 .ci-rules:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH =~ /^feature\/.*/'
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH =~ /^(feature|fix)\/.*/'
+
+.microk8s-env:
+  tags:
+    - microk8s
+  before_script:
+    - export KUBE_CONFIG_PATH="${HOME}/.kube/config"
+    - export TF_VAR_kubeconfig_path="${HOME}/.kube/config"
 
 validate:compose:
   stage: validate
@@ -49,8 +54,7 @@ validate:terraform:
 
 terraform:plan:
   stage: plan
-  tags:
-    - microk8s
+  extends: .microk8s-env
   rules: !reference [.ci-rules, rules]
   script:
     - terraform -chdir="$TF_ROOT" init -input=false -reconfigure
@@ -64,8 +68,7 @@ terraform:plan:
 
 terraform:apply:
   stage: deploy
-  tags:
-    - microk8s
+  extends: .microk8s-env
   needs:
     - terraform:plan
   rules:
@@ -84,8 +87,7 @@ terraform:apply:
 
 verify:deployment:
   stage: verify
-  tags:
-    - microk8s
+  extends: .microk8s-env
   needs:
     - terraform:apply
   rules:
