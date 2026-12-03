@@ -40,7 +40,7 @@ O acesso às interfaces pode usar port-forward dentro da VM e túneis SSH no com
 
 ## Deploy com Terraform
 
-Faça checkout dos cinco repositórios na mesma pasta. Use os commits listados no fim da página, com a documentação na branch `feature/observabilidade-microk8s`.
+Faça checkout dos cinco repositórios na mesma pasta. Use os commits listados no fim da página. Os merge requests permitem acompanhar a publicação dos repositórios no GitLab.
 
 A sequência abaixo usa uma VM de laboratório com a aplicação criada em `qatu`. No servidor compartilhado, combine com o grupo o namespace, a porta NodePort e um `secret_suffix` separado para o estado da aplicação, ou utilize o estado da própria instância já destinada à demonstração. Confira o plano antes de aplicar.
 
@@ -195,6 +195,17 @@ terraform -chdir=observability apply tfplan
 | `nginx` | `81d4a0d` | Carrega a instrumentação no serviço de mensagens |
 | `infrastructure` | `1f81ad4` | Provisiona a stack, o dashboard, as regras e a integração dos workloads |
 | `infrastructure` | `0090e55` | Aplica a formatação do Terraform e fixa o provider verificado no laboratório |
+
+## Publicação no GitLab
+
+| Repositório | Merge request | Situação em 3 de dezembro de 2026 |
+| --- | --- | --- |
+| `backend` | [!2](https://gitlab.com/jala-university1/cohort-3/PT.CSSA-366.GA.T2.26.M3/SA/quarteto-barbudo/backend/-/merge_requests/2) | Integrado à `main` em `acc10ae` |
+| `frontend` | [!2](https://gitlab.com/jala-university1/cohort-3/PT.CSSA-366.GA.T2.26.M3/SA/quarteto-barbudo/frontend/-/merge_requests/2) | Integrado à `main` em `3bd1359` |
+| `nginx` | [!2](https://gitlab.com/jala-university1/cohort-3/PT.CSSA-366.GA.T2.26.M3/SA/quarteto-barbudo/nginx/-/merge_requests/2) | Integrado à `main` em `186d136` |
+| `infrastructure` | [!4](https://gitlab.com/jala-university1/cohort-3/PT.CSSA-366.GA.T2.26.M3/SA/quarteto-barbudo/infrastructure/-/merge_requests/4) | Publicado na branch `feature/observabilidade-microk8s` com merge automático habilitado |
+
+As validações de infraestrutura passaram no GitLab. O [job `terraform:plan`](https://gitlab.com/jala-university1/cohort-3/PT.CSSA-366.GA.T2.26.M3/SA/quarteto-barbudo/infrastructure/-/jobs/18629725276) aguarda um runner apto com a tag `microk8s`. O ensaio da atividade foi executado separadamente na VM de laboratório e está registrado nesta página.
 
 ## Referências técnicas
 
