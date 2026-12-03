@@ -51,4 +51,4 @@ USER nestjs
 EXPOSE 3000
 
 # Start script
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/src/main.js"]
+CMD ["sh", "-c", "npx prisma migrate deploy && exec node ${QATU_TELEMETRY_PRELOAD:+--require} ${QATU_TELEMETRY_PRELOAD:+\"$QATU_TELEMETRY_PRELOAD\"} dist/src/main.js"]
