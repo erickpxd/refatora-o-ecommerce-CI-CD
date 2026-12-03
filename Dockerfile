@@ -17,4 +17,4 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=builder --chown=nestjs:nodejs /app/node_modules/.prisma ./node_modules/.prisma
 USER nestjs
 EXPOSE 3002
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/main.js"]
+CMD ["sh", "-c", "npx prisma migrate deploy && exec node ${QATU_TELEMETRY_PRELOAD:+--require} ${QATU_TELEMETRY_PRELOAD:+\"$QATU_TELEMETRY_PRELOAD\"} dist/main.js"]
