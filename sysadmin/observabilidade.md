@@ -153,6 +153,15 @@ microk8s kubectl -n qatu rollout status deployment/messages
 
 Em caso de SMTP externo, configure `email.smarthost`, remetente, destinatário e usuário de acordo com o relay e passe a senha por `TF_VAR_smtp_password`. Use STARTTLS e um endereço destinatário aprovado pelo grupo. A configuração de exemplo está em `observability/observability.tfvars.example`.
 
+## Resultado do ensaio
+
+Em 3 de dezembro de 2026, o laboratório usou a VM `qatu-observabilidade` com Kubernetes v1.35.6, Terraform 1.9.8 e provider Kubernetes 2.38.0. O volume raiz foi ampliado de 24 GiB para 36 GiB com os extents livres do disco virtual. O Terraform criou 35 recursos de observabilidade e 18 recursos da aplicação. Os cinco volumes da stack vincularam à classe `microk8s-hostpath`.
+
+- O Prometheus coletou Next.js, API e Mensagens, além do cAdvisor e do kube-state-metrics. O `promtool` verificou a configuração e as sete regras.
+- O catálogo respondeu HTTP 200. O Loki retornou dois eventos com o ID `5305c98c9a6524500f59a9954d225777`. O Tempo mostrou três spans encadeados, incluindo a chamada de saída do Next.js e o span de entrada da API.
+- O teste mudou temporariamente a porta de métricas de Mensagens. O Prometheus marcou `QatuMetricsMissing` como *Firing*, e o Alertmanager entregou a notificação ao Mailpit.
+- O plano de desativação listou somente os 35 recursos da stack. A aplicação e a stack ficaram no cluster para demonstração.
+
 ## Evidências para o PDF
 
 | Captura | Deve mostrar |
@@ -185,6 +194,7 @@ terraform -chdir=observability apply tfplan
 | `frontend` | `e8bb345` | Carrega a instrumentação no processo principal da API |
 | `nginx` | `81d4a0d` | Carrega a instrumentação no serviço de mensagens |
 | `infrastructure` | `1f81ad4` | Provisiona a stack, o dashboard, as regras e a integração dos workloads |
+| `infrastructure` | `0090e55` | Aplica a formatação do Terraform e fixa o provider verificado no laboratório |
 
 ## Referências técnicas
 
