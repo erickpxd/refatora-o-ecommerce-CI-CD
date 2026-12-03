@@ -1,6 +1,6 @@
 locals {
   use_registry_secret = var.registry_username != "" && var.registry_password != ""
-  common_labels       = {
+  common_labels = {
     app        = "qatu"
     managed-by = "terraform"
   }

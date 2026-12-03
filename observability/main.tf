@@ -15,7 +15,7 @@ provider "kubernetes" {
 }
 
 locals {
-  mailpit          = var.email.smarthost == ""
+  mailpit = var.email.smarthost == ""
   config_variables = {
     ports                   = var.ports
     app_namespace           = var.app_namespace
@@ -36,7 +36,7 @@ locals {
     }
     prometheus = {
       image = "prom/prometheus:v3.3.0"
-      args  = [
+      args = [
         "--config.file=/etc/qatu/prometheus.yaml", "--storage.tsdb.path=/prometheus",
         "--storage.tsdb.retention.time=3d", "--storage.tsdb.retention.size=2GB",
         "--web.listen-address=0.0.0.0:${var.ports.prometheus}",
@@ -51,7 +51,7 @@ locals {
     }
     alertmanager = {
       image = "prom/alertmanager:v0.28.1"
-      args  = [
+      args = [
         "--config.file=/etc/qatu/alertmanager.yaml", "--storage.path=/alertmanager",
         "--web.listen-address=0.0.0.0:${var.ports.alertmanager}", "--cluster.listen-address=",
       ]
@@ -80,7 +80,7 @@ locals {
       image = "grafana/grafana:11.6.1"
       ports = { http = var.ports.grafana }
       ready = "/api/health"
-      env   = {
+      env = {
         GF_SERVER_HTTP_PORT                       = tostring(var.ports.grafana)
         GF_PATHS_PROVISIONING                     = "/etc/qatu"
         GF_ANALYTICS_REPORTING_ENABLED            = "false"
@@ -88,7 +88,7 @@ locals {
         GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH = "/etc/qatu/content/qatu.json"
       }
       files = {
-        "sources.yaml"   = templatefile("${path.module}/config/sources.yaml.tftpl", local.config_variables)
+        "sources.yaml"    = templatefile("${path.module}/config/sources.yaml.tftpl", local.config_variables)
         "dashboards.yaml" = file("${path.module}/config/dashboards.yaml")
         "qatu.json"       = templatefile("${path.module}/config/qatu.json.tftpl", local.config_variables)
       }
@@ -109,7 +109,7 @@ locals {
   mail = {
     image = "axllent/mailpit:v1.24.1"
     ports = { http = var.ports.mail_ui, smtp = var.ports.mail_smtp }
-    env   = {
+    env = {
       MP_UI_BIND_ADDR   = "0.0.0.0:${var.ports.mail_ui}"
       MP_SMTP_BIND_ADDR = "0.0.0.0:${var.ports.mail_smtp}"
       MP_MAX_MESSAGES   = "100"
@@ -201,7 +201,7 @@ resource "kubernetes_deployment_v1" "component" {
 
     template {
       metadata {
-        labels      = { "app.kubernetes.io/name" = each.key }
+        labels = { "app.kubernetes.io/name" = each.key }
         annotations = {
           "qatu/config-hash" = sha256(jsonencode(try(each.value.files, {})))
         }

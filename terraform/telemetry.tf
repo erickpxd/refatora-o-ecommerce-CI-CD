@@ -1,6 +1,6 @@
 variable "telemetry" {
   description = "Configuração de aplicação retornada por observability/application_telemetry."
-  type        = object({
+  type = object({
     enabled       = optional(bool, false)
     otlp_endpoint = optional(string, "http://collector.qatu-observability.svc:4318")
     metrics_port  = optional(number, 9464)
@@ -30,7 +30,7 @@ locals {
   }, var.telemetry.resources)
 
   telemetry_source = "${path.module}/../observability/runtime/http-telemetry.cjs"
-  telemetry_env    = {
+  telemetry_env = {
     QATU_TELEMETRY_PRELOAD      = "/opt/qatu-telemetry/http-telemetry.cjs"
     OTEL_EXPORTER_OTLP_ENDPOINT = var.telemetry.otlp_endpoint
     QATU_METRICS_PORT           = tostring(var.telemetry.metrics_port)
