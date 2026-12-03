@@ -37,6 +37,7 @@
 
 - [Visão da seção](/sysadmin)
   - [Containers e Container Registry](/sysadmin/containers)
+  - [Observabilidade no MicroK8s](/sysadmin/observabilidade)
 
 ## 6. Referência
 

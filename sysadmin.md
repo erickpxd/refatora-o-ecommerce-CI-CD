@@ -16,6 +16,7 @@ e versionar essas imagens no **GitLab Container Registry**.
 
 1. [Containers e Container Registry](/sysadmin/containers) — build, `docker run`,
    Docker Compose e publicação das imagens no registry do grupo.
+2. [Observabilidade no MicroK8s](/sysadmin/observabilidade) — métricas, logs, rastreios e alertas com Terraform.
 
 ## O que mudou em relação ao projeto original
 
