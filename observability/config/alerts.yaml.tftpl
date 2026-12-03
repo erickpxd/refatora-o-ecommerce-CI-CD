@@ -1,0 +1,59 @@
+groups:
+  - name: qatu
+    rules:
+      - alert: QatuHttpErrors
+        expr: |
+          (sum by (service) (increase(qatu_http_requests_total{status_class="5xx"}[5m])) >= 5)
+          and on (service)
+          (sum by (service) (rate(qatu_http_requests_total{status_class="5xx"}[5m]))
+          / sum by (service) (rate(qatu_http_requests_total[5m])) > 0.05)
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "Erros HTTP 5xx em {{ $labels.service }}"
+          description: "Ao menos cinco erros e mais de 5% das requisições em cinco minutos."
+      - alert: QatuCpuHigh
+        expr: |
+          sum by (namespace, pod, container) (rate(container_cpu_usage_seconds_total{namespace="${app_namespace}",container=~"frontend|api|messages"}[5m]))
+          / on (namespace, pod, container) (kube_pod_container_resource_limits{namespace="${app_namespace}",resource="cpu",unit="core"} > 0) > 0.8
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "CPU acima de 80% do limite em {{ $labels.pod }}"
+      - alert: QatuMemoryHigh
+        expr: |
+          sum by (namespace, pod, container) (container_memory_working_set_bytes{namespace="${app_namespace}",container=~"frontend|api|messages"})
+          / on (namespace, pod, container) (kube_pod_container_resource_limits{namespace="${app_namespace}",resource="memory",unit="byte"} > 0) > 0.8
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Memória acima de 80% do limite em {{ $labels.pod }}"
+      - alert: QatuServiceUnavailable
+        expr: |
+          kube_deployment_status_replicas_available{namespace="${app_namespace}",deployment=~"frontend|api|messages|proxy"}
+          < on (namespace, deployment) kube_deployment_spec_replicas{namespace="${app_namespace}"}
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "Réplicas indisponíveis em {{ $labels.deployment }}"
+      - alert: QatuMetricsMissing
+        expr: |
+          (kube_deployment_spec_replicas{namespace="${app_namespace}",deployment=~"frontend|api|messages"} > 0)
+          unless on (namespace, deployment)
+          label_replace(max by (namespace, component) (up{job="qatu"} == 1), "deployment", "$1", "component", "(.*)")
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "Métricas indisponíveis em {{ $labels.deployment }}"
+      - alert: QatuNodeNotReady
+        expr: kube_node_status_condition{condition="Ready",status="true"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "Nó {{ $labels.node }} fora do estado Ready"
+      - alert: QatuClusterMetricsUnavailable
+        expr: (up{job=~"cluster-state|cadvisor"} == 0) or absent(up{job="cadvisor"})
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "Falha na coleta de métricas do cluster ({{ $labels.job }})"

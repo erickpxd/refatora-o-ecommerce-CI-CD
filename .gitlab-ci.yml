@@ -52,6 +52,25 @@ validate:terraform:
     - terraform -chdir="$TF_ROOT" init -backend=false -input=false
     - terraform -chdir="$TF_ROOT" validate
 
+validate:observability:
+  stage: validate
+  image:
+    name: hashicorp/terraform:1.9
+    entrypoint: [""]
+  interruptible: true
+  rules: !reference [.ci-rules, rules]
+  script:
+    - terraform -chdir=observability init -backend=false -input=false
+    - terraform -chdir=observability validate
+
+validate:telemetry-runtime:
+  stage: validate
+  image: node:20-alpine
+  interruptible: true
+  rules: !reference [.ci-rules, rules]
+  script:
+    - node observability/runtime/http-telemetry.test.cjs
+
 terraform:plan:
   stage: plan
   extends: .microk8s-env

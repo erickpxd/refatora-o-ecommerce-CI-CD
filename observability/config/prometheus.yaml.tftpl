@@ -1,0 +1,48 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+rule_files: [/etc/qatu/alerts.yaml]
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:${ports.alertmanager}"]
+scrape_configs:
+  - job_name: qatu
+    metrics_path: ${app_metrics_path}
+    kubernetes_sd_configs:
+      - role: pod
+        namespaces:
+          names: [${app_namespace}]
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_pod_phase]
+        regex: Running
+        action: keep
+      - source_labels: [__meta_kubernetes_pod_container_port_name]
+        regex: qatu-metrics
+        action: keep
+      - source_labels: [__meta_kubernetes_namespace]
+        target_label: namespace
+      - source_labels: [__meta_kubernetes_pod_name]
+        target_label: pod
+      - source_labels: [__meta_kubernetes_pod_label_component]
+        target_label: component
+  - job_name: cluster-state
+    static_configs:
+      - targets: ["state-metrics:${ports.state_metrics}"]
+  - job_name: cadvisor
+    scheme: https
+    metrics_path: ${kubelet_metrics_path}
+    authorization:
+      credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+    tls_config:
+      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+      insecure_skip_verify: ${kubelet_skip_tls_verify}
+    kubernetes_sd_configs:
+      - role: node
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_node_name]
+        target_label: node
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: container_cpu_usage_seconds_total|container_memory_working_set_bytes|machine_cpu_cores|machine_memory_bytes
+        action: keep

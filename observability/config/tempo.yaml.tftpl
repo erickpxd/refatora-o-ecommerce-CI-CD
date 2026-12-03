@@ -1,0 +1,18 @@
+server:
+  http_listen_port: ${ports.tempo}
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:${ports.tempo_otlp}
+compactor:
+  compaction:
+    block_retention: 72h
+storage:
+  trace:
+    backend: local
+    wal:
+      path: /data/wal
+    local:
+      path: /data/blocks

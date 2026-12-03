@@ -161,8 +161,21 @@ resource "kubernetes_config_map_v1" "proxy_config" {
               proxy_set_header X-Forwarded-Proto $scheme;
           }
 
+      %{ if var.telemetry.enabled ~}
+          location = ${trimsuffix(var.routes.api, "/")}/products/all {
+              proxy_pass http://frontend_upstream/api/products/all;
+              proxy_set_header Host $host;
+              proxy_set_header X-Real-IP $remote_addr;
+              proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+              proxy_set_header X-Forwarded-Proto $scheme;
+              proxy_set_header traceparent "";
+          }
+      %{ endif ~}
           location ${var.routes.api} {
               proxy_pass http://api_upstream/;
+      %{ if var.telemetry.enabled ~}
+              proxy_set_header traceparent "";
+      %{ endif ~}
               proxy_set_header Authorization $http_authorization;
               proxy_set_header Host $host;
               proxy_set_header X-Real-IP $remote_addr;

@@ -1,0 +1,13 @@
+namespace     = "qatu-observability"
+app_namespace = "qatu"
+storage_class = "microk8s-hostpath"
+
+# Padrão: Mailpit dentro do cluster. Para um relay SMTP autorizado:
+# email = {
+#   to          = "equipe@exemplo.org"
+#   from        = "monitoramento@exemplo.org"
+#   smarthost   = "smtp.exemplo.org:587"
+#   username    = "monitoramento@exemplo.org"
+#   require_tls = true
+# }
+# Senhas via TF_VAR_grafana_password e TF_VAR_smtp_password.

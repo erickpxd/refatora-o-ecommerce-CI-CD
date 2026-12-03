@@ -1,0 +1,9 @@
+apiVersion: 1
+providers:
+  - name: Qatu
+    folder: Qatu
+    type: file
+    disableDeletion: false
+    allowUiUpdates: false
+    options:
+      path: /etc/qatu/content

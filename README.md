@@ -79,3 +79,7 @@ curl -i http://127.0.0.1:30080/api/products/all
   - `plan`: `terraform plan` executado no runner `microk8s` da VM `barbudosserver`.
   - `deploy`: `terraform apply -auto-approve` + `rollout restart` para puxar a última imagem do Registry e aguardar os rollouts.
   - `verify`: `terraform output`, listagem dos recursos no namespace `qatu` e testes `curl`.
+
+## Observabilidade
+
+O [módulo de observabilidade](observability/README.md) provisiona métricas, logs, rastreios, dashboard e notificações SMTP no MicroK8s.

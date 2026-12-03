@@ -1,6 +1,6 @@
 locals {
   use_registry_secret = var.registry_username != "" && var.registry_password != ""
-  common_labels = {
+  common_labels       = {
     app        = "qatu"
     managed-by = "terraform"
   }
@@ -205,10 +205,21 @@ resource "kubernetes_deployment_v1" "api" {
 
     template {
       metadata {
-        labels = merge(local.common_labels, { component = "api", tier = "backend" })
+        annotations = local.telemetry_annotations
+        labels      = merge(local.common_labels, { component = "api", tier = "backend" })
       }
 
       spec {
+        dynamic "volume" {
+          for_each = kubernetes_config_map_v1.http_telemetry[*].metadata[0].name
+          content {
+            name = "http-telemetry"
+            config_map {
+              name = volume.value
+            }
+          }
+        }
+
         dynamic "image_pull_secrets" {
           for_each = local.use_registry_secret ? [1] : []
           content {
@@ -224,6 +235,42 @@ resource "kubernetes_deployment_v1" "api" {
           port {
             container_port = var.ports.api
             protocol       = "TCP"
+          }
+
+          dynamic "port" {
+            for_each = var.telemetry.enabled ? [var.telemetry.metrics_port] : []
+            content {
+              name           = "qatu-metrics"
+              container_port = port.value
+            }
+          }
+
+          dynamic "env" {
+            for_each = var.telemetry.enabled ? merge(local.telemetry_env, {
+              OTEL_SERVICE_NAME         = "qatu-api"
+              QATU_ACCEPT_TRACE_CONTEXT = "true"
+            }) : {}
+            content {
+              name  = env.key
+              value = env.value
+            }
+          }
+
+          dynamic "resources" {
+            for_each = var.telemetry.enabled ? [local.telemetry_resources.api] : []
+            content {
+              requests = resources.value.requests
+              limits   = resources.value.limits
+            }
+          }
+
+          dynamic "volume_mount" {
+            for_each = var.telemetry.enabled ? [1] : []
+            content {
+              name       = "http-telemetry"
+              mount_path = "/opt/qatu-telemetry"
+              read_only  = true
+            }
           }
 
           env {
@@ -309,10 +356,21 @@ resource "kubernetes_deployment_v1" "messages" {
 
     template {
       metadata {
-        labels = merge(local.common_labels, { component = "messages", tier = "backend" })
+        annotations = local.telemetry_annotations
+        labels      = merge(local.common_labels, { component = "messages", tier = "backend" })
       }
 
       spec {
+        dynamic "volume" {
+          for_each = kubernetes_config_map_v1.http_telemetry[*].metadata[0].name
+          content {
+            name = "http-telemetry"
+            config_map {
+              name = volume.value
+            }
+          }
+        }
+
         dynamic "image_pull_secrets" {
           for_each = local.use_registry_secret ? [1] : []
           content {
@@ -328,6 +386,41 @@ resource "kubernetes_deployment_v1" "messages" {
           port {
             container_port = var.ports.messages
             protocol       = "TCP"
+          }
+
+          dynamic "port" {
+            for_each = var.telemetry.enabled ? [var.telemetry.metrics_port] : []
+            content {
+              name           = "qatu-metrics"
+              container_port = port.value
+            }
+          }
+
+          dynamic "env" {
+            for_each = var.telemetry.enabled ? merge(local.telemetry_env, {
+              OTEL_SERVICE_NAME = "qatu-messages"
+            }) : {}
+            content {
+              name  = env.key
+              value = env.value
+            }
+          }
+
+          dynamic "resources" {
+            for_each = var.telemetry.enabled ? [local.telemetry_resources.messages] : []
+            content {
+              requests = resources.value.requests
+              limits   = resources.value.limits
+            }
+          }
+
+          dynamic "volume_mount" {
+            for_each = var.telemetry.enabled ? [1] : []
+            content {
+              name       = "http-telemetry"
+              mount_path = "/opt/qatu-telemetry"
+              read_only  = true
+            }
           }
 
           env {
@@ -403,10 +496,21 @@ resource "kubernetes_deployment_v1" "frontend" {
 
     template {
       metadata {
-        labels = merge(local.common_labels, { component = "frontend", tier = "frontend" })
+        annotations = local.telemetry_annotations
+        labels      = merge(local.common_labels, { component = "frontend", tier = "frontend" })
       }
 
       spec {
+        dynamic "volume" {
+          for_each = kubernetes_config_map_v1.http_telemetry[*].metadata[0].name
+          content {
+            name = "http-telemetry"
+            config_map {
+              name = volume.value
+            }
+          }
+        }
+
         dynamic "image_pull_secrets" {
           for_each = local.use_registry_secret ? [1] : []
           content {
@@ -422,6 +526,42 @@ resource "kubernetes_deployment_v1" "frontend" {
           port {
             container_port = var.ports.frontend
             protocol       = "TCP"
+          }
+
+          dynamic "port" {
+            for_each = var.telemetry.enabled ? [var.telemetry.metrics_port] : []
+            content {
+              name           = "qatu-metrics"
+              container_port = port.value
+            }
+          }
+
+          dynamic "env" {
+            for_each = var.telemetry.enabled ? merge(local.telemetry_env, {
+              OTEL_SERVICE_NAME     = "qatu-frontend"
+              QATU_INTERNAL_API_URL = "http://api:${var.ports.api}"
+            }) : {}
+            content {
+              name  = env.key
+              value = env.value
+            }
+          }
+
+          dynamic "resources" {
+            for_each = var.telemetry.enabled ? [local.telemetry_resources.frontend] : []
+            content {
+              requests = resources.value.requests
+              limits   = resources.value.limits
+            }
+          }
+
+          dynamic "volume_mount" {
+            for_each = var.telemetry.enabled ? [1] : []
+            content {
+              name       = "http-telemetry"
+              mount_path = "/opt/qatu-telemetry"
+              read_only  = true
+            }
           }
 
           env {
@@ -495,6 +635,9 @@ resource "kubernetes_deployment_v1" "proxy" {
 
     template {
       metadata {
+        annotations = {
+          "qatu/proxy-config-hash" = sha256(kubernetes_config_map_v1.proxy_config.data["default.conf.template"])
+        }
         labels = merge(local.common_labels, { component = "proxy", tier = "gateway" })
       }
 

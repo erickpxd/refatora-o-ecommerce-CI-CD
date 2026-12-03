@@ -1,0 +1,38 @@
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: qatu-prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:${ports.prometheus}
+    isDefault: true
+    editable: false
+  - name: Loki
+    uid: qatu-loki
+    type: loki
+    access: proxy
+    url: http://loki:${ports.loki}
+    editable: false
+    jsonData:
+      derivedFields:
+        - name: TraceID
+          datasourceUid: qatu-tempo
+          matcherRegex: '"trace_id":"([a-f0-9]{32})"'
+          url: '$$${__value.raw}'
+          urlDisplayLabel: Abrir rastreio
+  - name: Tempo
+    uid: qatu-tempo
+    type: tempo
+    access: proxy
+    url: http://tempo:${ports.tempo}
+    editable: false
+    jsonData:
+      tracesToLogsV2:
+        datasourceUid: qatu-loki
+        spanStartTimeShift: '-30s'
+        spanEndTimeShift: '30s'
+        tags:
+          - key: service.name
+            value: service_name
+        filterByTraceID: true
+        filterBySpanID: false

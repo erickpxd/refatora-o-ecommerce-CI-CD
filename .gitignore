@@ -5,5 +5,14 @@ terraform/.terraform.lock.hcl
 terraform/*.tfstate
 terraform/*.tfstate.*
 terraform/*.tfvars
+terraform/*.tfvars.json
 !terraform/*.tfvars.example
 terraform/tfplan
+
+observability/.terraform/
+observability/*.tfstate
+observability/*.tfstate.*
+observability/*.tfvars
+observability/*.tfvars.json
+!observability/*.tfvars.example
+observability/tfplan
