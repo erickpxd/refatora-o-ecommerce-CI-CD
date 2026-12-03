@@ -14,6 +14,8 @@ RUN npm ci
 COPY . .
 
 # Build the Next.js application
+ARG NEXT_PUBLIC_API_URL=/api
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 RUN npm run build && npm cache clean --force
 
 # Stage 2: Production stage
@@ -47,5 +49,4 @@ ENV PORT=3001
 ENV HOSTNAME="0.0.0.0"
 
 # Start the application
-CMD ["node", "server.js"]
-
+CMD ["sh", "-c", "exec node ${QATU_TELEMETRY_PRELOAD:+--require} ${QATU_TELEMETRY_PRELOAD:+\"$QATU_TELEMETRY_PRELOAD\"} server.js"]
