@@ -1,0 +1,11 @@
+kubeconfig_context = "kind-qatu-atividade2"
+storage_class_name = "standard"
+image_pull_policy  = "IfNotPresent"
+cors_origins       = "http://localhost:30080,http://127.0.0.1:30080"
+images = {
+  api      = "qatu-api:atividade2"
+  frontend = "qatu-frontend:atividade2"
+  messages = "qatu-messages:atividade2"
+  postgres = "postgres:15-alpine"
+  proxy    = "nginx:alpine"
+}

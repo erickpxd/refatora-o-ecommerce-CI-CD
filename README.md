@@ -77,5 +77,28 @@ curl -i http://127.0.0.1:30080/api/products/all
 - **Repositório `Qatu-infra`**:
   - `validate`: `docker compose config`, `nginx -t`, `terraform fmt -check` e `terraform validate`.
   - `plan`: `terraform plan` executado no runner `microk8s` da VM `barbudosserver`.
-  - `deploy`: `terraform apply -auto-approve` + `rollout restart` para puxar a última imagem do Registry e aguardar os rollouts.
+  - `deploy`: `terraform apply tfplan` aplica o plano salvo no estágio anterior; `rollout restart` puxa a última imagem do Registry e aguarda os rollouts.
   - `verify`: `terraform output`, listagem dos recursos no namespace `qatu` e testes `curl`.
+
+## Atividade 2: autoscaling de API e frontend
+
+`terraform/autoscaling.tf` define dois HPAs `autoscaling/v2`, com alvo de CPU de 60%, mínimo de 1 e máximo de 3 réplicas. Cada pod tem request de 100m de CPU e 128Mi de memória, limites de 500m e 512Mi. O alvo de 60% corresponde a aproximadamente 60m por pod, não a 60% da CPU total do nó.
+
+O HPA pode adicionar uma réplica a cada 30 segundos e remover uma a cada 60 segundos, respeitando uma janela de estabilização de 120 segundos na redução. O Terraform ignora mudanças em `spec.replicas` desses dois Deployments para não desfazer decisões do HPA.
+
+É necessário ter Metrics Server operacional. No MicroK8s, o administrador deve habilitar/verificar o addon `metrics-server`. Verifique `microk8s kubectl top pods -n qatu` antes do ensaio. CPU `<unknown>` não comprova funcionamento do autoscaling.
+
+Validação sem cluster (Terraform >=1.7):
+
+```bash
+terraform -chdir=terraform init -backend=false
+terraform -chdir=terraform fmt -check -recursive
+terraform -chdir=terraform validate
+terraform -chdir=terraform test
+```
+
+O pipeline executa os testes e verifica `ScalingActive` para ambos os HPAs depois do deployment. Para executar também o ensaio HTTP no ambiente de teste, configure `RUN_AUTOSCALING_TEST=true` no pipeline da `main`. O runner precisa de Python 3, acesso ao cluster e permissão para Jobs/ConfigMaps no namespace. Esse ensaio gera carga real; use uma janela reservada pelo grupo. As evidências ficam nos artifacts de `verify:autoscaling`.
+
+Os planos binários contêm dados sensíveis: os artifacts de `terraform:plan` têm download restrito a Maintainers. O deployment usa o plano aprovado, mas as imagens existentes ainda usam tags `latest`; para reprodutibilidade completa de produção, o grupo deve promover digests imutáveis.
+
+Para reproduzir em Kubernetes local, consulte [o laboratório Kind](local/README.md). A validação local não substitui a confirmação de um pipeline verde e do deployment no MicroK8s do grupo.

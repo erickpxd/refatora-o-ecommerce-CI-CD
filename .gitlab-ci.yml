@@ -51,6 +51,7 @@ validate:terraform:
     - terraform -chdir="$TF_ROOT" fmt -check -recursive
     - terraform -chdir="$TF_ROOT" init -backend=false -input=false
     - terraform -chdir="$TF_ROOT" validate
+    - terraform -chdir="$TF_ROOT" test -test-directory=tests
 
 terraform:plan:
   stage: plan
@@ -61,6 +62,7 @@ terraform:plan:
     - terraform -chdir="$TF_ROOT" plan -input=false -no-color -out=tfplan
     - terraform -chdir="$TF_ROOT" show -no-color tfplan > terraform-plan.txt
   artifacts:
+    access: maintainer
     paths:
       - terraform/tfplan
       - terraform-plan.txt
@@ -68,6 +70,7 @@ terraform:plan:
 
 terraform:apply:
   stage: deploy
+  resource_group: qatu-deployment
   extends: .microk8s-env
   needs:
     - terraform:plan
@@ -75,7 +78,7 @@ terraform:apply:
     - if: '$CI_COMMIT_BRANCH == "main"'
   script:
     - terraform -chdir="$TF_ROOT" init -input=false -reconfigure
-    - terraform -chdir="$TF_ROOT" apply -input=false -auto-approve
+    - terraform -chdir="$TF_ROOT" apply -input=false tfplan
     - NS="$(terraform -chdir="$TF_ROOT" output -raw namespace)"
     - microk8s kubectl rollout restart deployment/frontend deployment/api deployment/messages -n "$NS"
     - microk8s kubectl rollout status deployment/api-db -n "$NS" --timeout=180s
@@ -97,6 +100,25 @@ verify:deployment:
     - terraform -chdir="$TF_ROOT" output
     - NS="$(terraform -chdir="$TF_ROOT" output -raw namespace)"
     - NODE_PORT="$(terraform -chdir="$TF_ROOT" output -raw proxy_node_port)"
-    - microk8s kubectl get namespace,pods,deployments,services,pvc -n "$NS"
+    - microk8s kubectl get namespace,pods,deployments,services,pvc,hpa -n "$NS"
+    - microk8s kubectl wait --for=condition=ScalingActive hpa/api hpa/frontend -n "$NS" --timeout=180s
+    - microk8s kubectl top pods -n "$NS"
     - curl -fsS -i "http://127.0.0.1:${NODE_PORT}/" | head -n 20
     - curl -fsS -i "http://127.0.0.1:${NODE_PORT}/api/products/all"
+
+verify:autoscaling:
+  stage: verify
+  extends: .microk8s-env
+  needs:
+    - verify:deployment
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $RUN_AUTOSCALING_TEST == "true"'
+  script:
+    - terraform -chdir="$TF_ROOT" init -input=false -reconfigure
+    - NS="$(terraform -chdir="$TF_ROOT" output -raw namespace)"
+    - python3 scripts/test-autoscaling.py --kubectl "microk8s kubectl" --namespace "$NS" --output evidence
+  artifacts:
+    when: always
+    paths:
+      - evidence/
+    expire_in: 7 days
