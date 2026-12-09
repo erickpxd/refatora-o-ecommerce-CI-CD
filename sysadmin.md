@@ -17,6 +17,7 @@ e versionar essas imagens no **GitLab Container Registry**.
 1. [Containers e Container Registry](/sysadmin/containers) — build, `docker run`,
    Docker Compose e publicação das imagens no registry do grupo.
 2. [Observabilidade no MicroK8s](/sysadmin/observabilidade) — métricas, logs, rastreios e alertas com Terraform.
+3. [Kubernetes e autoscaling — Atividade 2](/sysadmin/kubernetes-autoscaling) — HPA, CI/CD e ensaio de carga.
 
 ## O que mudou em relação ao projeto original
 
@@ -26,6 +27,7 @@ e versionar essas imagens no **GitLab Container Registry**.
 | Execução somente declarativa (`docker compose`) | Execução imperativa (`docker run`) e declarativa |
 | Nenhum artefato publicado | Imagens da API e do App disponíveis para outros ambientes |
 
-A pipeline de CI continua apenas testando e compilando. A publicação das imagens
-foi feita manualmente; automatizá-la está registrado em
-[Limitações e roadmap](/overview/roadmap).
+Os repositórios de aplicação possuem etapas de teste, build e empacotamento.
+A infraestrutura possui validação, plano, deployment e verificação Kubernetes;
+a Atividade 2 acrescenta HPA e ensaio de escalamento. Consulte o estado de
+execução e as limitações em [Kubernetes e autoscaling](/sysadmin/kubernetes-autoscaling).

@@ -38,6 +38,7 @@
 - [Visão da seção](/sysadmin)
   - [Containers e Container Registry](/sysadmin/containers)
   - [Observabilidade no MicroK8s](/sysadmin/observabilidade)
+  - [Kubernetes e autoscaling — Atividade 2](/sysadmin/kubernetes-autoscaling)
 
 ## 6. Referência
 
