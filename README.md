@@ -102,3 +102,5 @@ O pipeline executa os testes e verifica `ScalingActive` para ambos os HPAs depoi
 Os planos binários contêm dados sensíveis: os artifacts de `terraform:plan` têm download restrito a Maintainers. O deployment usa o plano aprovado, mas as imagens existentes ainda usam tags `latest`; para reprodutibilidade completa de produção, o grupo deve promover digests imutáveis.
 
 Para reproduzir em Kubernetes local, consulte [o laboratório Kind](local/README.md). A validação local não substitui a confirmação de um pipeline verde e do deployment no MicroK8s do grupo.
+
+O [ensaio de 09/12/2026](docs/atividade2-resultados.md) comprovou 1 → 3 → 1 réplicas em API e frontend, com 189.585 requisições e zero falhas HTTP. Os dados resumidos estão versionados junto ao relatório.
