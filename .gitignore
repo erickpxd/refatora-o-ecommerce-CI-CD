@@ -1,9 +1,13 @@
 env/*.env
 !env/*.env.example
 terraform/.terraform/
-terraform/.terraform.lock.hcl
 terraform/*.tfstate
 terraform/*.tfstate.*
 terraform/*.tfvars
 !terraform/*.tfvars.example
 terraform/tfplan
+
+terraform/*.tfvars.json
+evidence/
+__pycache__/
+*.pyc
