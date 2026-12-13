@@ -1,0 +1,17 @@
+{
+  "http_load_passed": true,
+  "results": {
+    "api": {
+      "initial": 1,
+      "peak": 3,
+      "final": 1,
+      "passed": true
+    },
+    "frontend": {
+      "initial": 1,
+      "peak": 3,
+      "final": 1,
+      "passed": true
+    }
+  }
+}

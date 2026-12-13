@@ -187,6 +187,11 @@ resource "kubernetes_deployment_v1" "messages_db" {
 }
 
 resource "kubernetes_deployment_v1" "api" {
+  # HPA controls replicas after initial deployment.
+  lifecycle {
+    ignore_changes = [spec[0].replicas]
+  }
+
   metadata {
     name      = "api"
     namespace = kubernetes_namespace_v1.qatu.metadata[0].name
@@ -194,7 +199,7 @@ resource "kubernetes_deployment_v1" "api" {
   }
 
   spec {
-    replicas = var.replicas.api
+    replicas = var.autoscaling.api.min_replicas
 
     selector {
       match_labels = {
@@ -217,8 +222,12 @@ resource "kubernetes_deployment_v1" "api" {
         }
 
         container {
-          name              = "api"
-          image             = var.images.api
+          name  = "api"
+          image = var.images.api
+          resources {
+            requests = { cpu = var.app_resources.api.cpu_request, memory = var.app_resources.api.memory_request }
+            limits   = { cpu = var.app_resources.api.cpu_limit, memory = var.app_resources.api.memory_limit }
+          }
           image_pull_policy = var.image_pull_policy
 
           port {
@@ -385,6 +394,11 @@ resource "kubernetes_deployment_v1" "messages" {
 }
 
 resource "kubernetes_deployment_v1" "frontend" {
+  # HPA controls replicas after initial deployment.
+  lifecycle {
+    ignore_changes = [spec[0].replicas]
+  }
+
   metadata {
     name      = "frontend"
     namespace = kubernetes_namespace_v1.qatu.metadata[0].name
@@ -392,7 +406,7 @@ resource "kubernetes_deployment_v1" "frontend" {
   }
 
   spec {
-    replicas = var.replicas.frontend
+    replicas = var.autoscaling.frontend.min_replicas
 
     selector {
       match_labels = {
@@ -415,8 +429,12 @@ resource "kubernetes_deployment_v1" "frontend" {
         }
 
         container {
-          name              = "frontend"
-          image             = var.images.frontend
+          name  = "frontend"
+          image = var.images.frontend
+          resources {
+            requests = { cpu = var.app_resources.frontend.cpu_request, memory = var.app_resources.frontend.memory_request }
+            limits   = { cpu = var.app_resources.frontend.cpu_limit, memory = var.app_resources.frontend.memory_limit }
+          }
           image_pull_policy = var.image_pull_policy
 
           port {
