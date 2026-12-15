@@ -80,6 +80,14 @@ curl -i http://127.0.0.1:30080/api/products/all
   - `deploy`: `terraform apply tfplan` aplica o plano salvo no estágio anterior; `rollout restart` puxa a última imagem do Registry e aguarda os rollouts.
   - `verify`: `terraform output`, listagem dos recursos no namespace `qatu` e testes `curl`.
 
+### Deploy na Azure
+
+Na `main`, os três repositórios de aplicação disparam a pipeline de infraestrutura depois de publicar a imagem. O job de disparo acompanha o resultado do deploy na Azure. Alterações na `main` da infraestrutura também executam esse deploy.
+
+O projeto de infraestrutura precisa da variável protegida `QATU_AZURE_ENABLED=true` e de um runner de projeto protegido, com executor Shell e tag `qatu-azure`. As variáveis protegidas `TF_VAR_registry_username` e `TF_VAR_registry_password` devem ter acesso de leitura às três imagens. Na VM, o usuário do runner precisa de acesso ao MicroK8s e ao arquivo `~/.config/qatu/azure.tfvars.json`, que deve ficar acessível somente ao runner e conter `jwt_secret`, `api_postgres_password`, `messages_postgres_password` e `cors_origins`.
+
+O job serializa os deployments na Azure, aplica o plano Terraform, espera pelos seis Deployments e verifica a página inicial, o catálogo e os HPAs. O proxy HTTPS da VM encaminha as requisições à porta 30080 do MicroK8s.
+
 ## Atividade 2: autoscaling de API e frontend
 
 `terraform/autoscaling.tf` define dois HPAs `autoscaling/v2`, com alvo de CPU de 60%, mínimo de 1 e máximo de 3 réplicas. Cada pod tem request de 100m de CPU (192Mi de memória na API e 128Mi no frontend, ajustados ao consumo observado em repouso na VM), limites de 500m e 512Mi. O alvo de 60% corresponde a aproximadamente 60m por pod, não a 60% da CPU total do nó.
