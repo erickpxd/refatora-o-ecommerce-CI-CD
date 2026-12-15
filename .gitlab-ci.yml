@@ -3,6 +3,7 @@ stages:
   - test
   - build
   - package
+  - deploy
 
 default:
   image: node:20
@@ -73,3 +74,16 @@ docker:publish:
     - docker build -t "$CI_REGISTRY_IMAGE:latest" -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" .
     - docker push "$CI_REGISTRY_IMAGE:latest"
     - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
+
+deploy:azure:
+  stage: deploy
+  inherit:
+    variables: false
+  needs:
+    - docker:publish
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  trigger:
+    project: jala-university1/cohort-3/PT.CSSA-366.GA.T2.26.M3/SA/quarteto-barbudo/infrastructure
+    branch: main
+    strategy: mirror
