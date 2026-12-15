@@ -151,6 +151,7 @@ deploy:azure:
     - if: '$CI_COMMIT_BRANCH == "main" && $QATU_AZURE_ENABLED == "true"'
   environment:
     name: azure
+    url: $QATU_AZURE_URL
   script:
     - umask 077
     - export KUBE_CONFIG_PATH="$HOME/.kube/config"
@@ -164,6 +165,23 @@ deploy:azure:
     - terraform -chdir="$TF_ROOT" apply -input=false tfplan
     - *rollout_terraform_deploy
     - *verify_terraform_deploy
+
+verify:azure:
+  stage: verify
+  image:
+    name: curlimages/curl:8.14.1
+    entrypoint: [""]
+  needs:
+    - deploy:azure
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $QATU_AZURE_ENABLED == "true"'
+  script:
+    - |
+      base="${QATU_AZURE_URL:?Configure the public HTTPS URL for Azure}"
+      curl -fsS --retry 4 --retry-max-time 30 --max-time 12 -o /dev/null "$base/"
+      curl -fsS --retry 4 --retry-max-time 30 --max-time 12 -o /dev/null "$base/api/products/all"
+      status="$(curl -sS --retry 4 --retry-max-time 30 --max-time 12 -o /dev/null -w '%{http_code}' "$base/api/messages/conversation")"
+      test "$status" = 401
 
 verify:autoscaling:
   stage: verify

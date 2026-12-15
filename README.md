@@ -86,7 +86,7 @@ Na `main`, os três repositórios de aplicação disparam a pipeline de infraest
 
 O projeto de infraestrutura precisa da variável protegida `QATU_AZURE_ENABLED=true` e de um runner de projeto protegido, com executor Shell e tag `qatu-azure`. As variáveis protegidas `TF_VAR_registry_username` e `TF_VAR_registry_password` devem ter acesso de leitura às três imagens. Na VM, o usuário do runner precisa de acesso ao MicroK8s e ao arquivo `~/.config/qatu/azure.tfvars.json`, que deve ficar acessível somente ao runner e conter `jwt_secret`, `api_postgres_password`, `messages_postgres_password` e `cors_origins`.
 
-O job serializa os deployments na Azure, aplica o plano Terraform, espera pelos seis Deployments e verifica a página inicial, o catálogo e os HPAs. O proxy HTTPS da VM encaminha as requisições à porta 30080 do MicroK8s.
+O job serializa os deployments na Azure, aplica o plano Terraform, espera pelos seis Deployments e verifica a página inicial, o catálogo e os HPAs. O job `verify:azure` também testa externamente a página inicial, o catálogo e a exigência de autenticação nas mensagens usando a URL HTTPS pública definida em `QATU_AZURE_URL`. O proxy HTTPS da VM encaminha as requisições à porta 30080 do MicroK8s.
 
 ## Atividade 2: autoscaling de API e frontend
 
