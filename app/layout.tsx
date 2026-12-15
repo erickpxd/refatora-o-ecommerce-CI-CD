@@ -1,27 +1,14 @@
-import type { Metadata } from 'next'
-import './globals.css'
-import { AuthProvider } from '@/context/AuthContext'
+import type { Metadata } from 'next';
+import './globals.css';
+import { AuthProvider } from '@/context/AuthContext';
+import MarketShell from '@/components/MarketShell';
 
 export const metadata: Metadata = {
-  title: 'Qatu - E-commerce',
-  description: 'Qatu E-commerce Platform',
-}
+  title: { default: 'Qatu | Marketplace', template: '%s | Qatu' },
+  description: 'Encontre tecnologia, moda, produtos para casa e alimentos no marketplace Qatu.',
+  icons: { icon: '/market/logo.png' },
+};
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
-  return (
-    <html lang="pt-BR">
-      <head>
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-      </head>
-      <body className="min-h-screen bg-slate-50 text-slate-900">
-        <AuthProvider>
-          {children}
-        </AuthProvider>
-      </body>
-    </html>
-  )
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return <html lang="pt-BR"><body><AuthProvider><MarketShell>{children}</MarketShell></AuthProvider></body></html>;
 }

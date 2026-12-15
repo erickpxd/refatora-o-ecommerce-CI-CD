@@ -4,7 +4,6 @@ import ProductFormView from '@/views/ProductFormView';
 import { useProductFormViewModel } from '@/viewModels/productFormViewModel';
 import { CreateProductPayload } from '@/services/productService';
 import { useAuth } from '@/context/AuthContext';
-import Link from 'next/link';
 
 export default function SellProductPage() {
   const { token } = useAuth();
@@ -25,11 +24,6 @@ export default function SellProductPage() {
 
   return (
     <>
-      <div className="page-container" style={{ paddingTop: '16px' }}>
-        <Link href="/" className="btn-secondary" style={{ display: 'inline-flex', marginBottom: '12px' }}>
-          ← Voltar para home
-        </Link>
-      </div>
       <ProductFormView
         title="Preencha os dados do produto"
         ctaLabel="Publicar produto"

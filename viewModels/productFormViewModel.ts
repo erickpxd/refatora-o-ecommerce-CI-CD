@@ -5,14 +5,10 @@ import {
   CreateProductPayload,
   productService,
 } from '@/services/productService';
+import { categories } from '@/models/categoryModel';
 import { PRODUCTS_UPDATED_EVENT } from '@/constants/events';
 
-export const FORM_CATEGORIES = [
-  { value: 'ELECTRONICS', label: 'Eletrônicos' },
-  { value: 'CLOTHING', label: 'Vestuário' },
-  { value: 'FOOD', label: 'Alimentos' },
-  { value: 'OTHER', label: 'Outros' },
-];
+export const FORM_CATEGORIES = categories.map(({ value, name }) => ({ value, label: name }));
 
 const emptyForm: CreateProductPayload = {
   name: '',
@@ -72,11 +68,35 @@ export const useProductFormViewModel = (productId?: string) => {
   };
 
   const handleImageUpload = async (file: File) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      updateField('imageUrl', (reader.result as string) || '');
-    };
-    reader.readAsDataURL(file);
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8_000_000) {
+      setError('Selecione uma foto JPG, PNG ou WEBP de até 8 MB.');
+      return;
+    }
+
+    setError(null);
+    try {
+      const bitmap = await createImageBitmap(file);
+      const canvas = document.createElement('canvas');
+      const scale = Math.min(1, 720 / Math.max(bitmap.width, bitmap.height));
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext('2d');
+      try {
+        if (!context) throw new Error();
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      } finally {
+        bitmap.close();
+      }
+      const encoded = canvas.toDataURL('image/webp', 0.76);
+      const image = encoded.length < 90_000 ? encoded : canvas.toDataURL('image/webp', 0.48);
+      if (image.length >= 90_000 || !image.startsWith('data:image/webp;')) {
+        setError('A foto ficou grande demais para enviar. Selecione uma imagem menor.');
+        return;
+      }
+      updateField('imageUrl', image);
+    } catch {
+      setError('Não foi possível abrir a imagem selecionada.');
+    }
   };
 
   const submit = async (token?: string) => {

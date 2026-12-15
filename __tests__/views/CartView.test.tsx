@@ -60,7 +60,7 @@ describe('CartView', () => {
 
         it('deve exibir frete', () => {
             render(<CartView {...mockProps} />);
-            expect(screen.getByText('Frete')).toBeInTheDocument();
+            expect(screen.getByText('Frete estimado')).toBeInTheDocument();
             expect(screen.getByText('R$ 25,00')).toBeInTheDocument();
         });
 
@@ -86,9 +86,9 @@ describe('CartView', () => {
             expect(screen.queryByText('Esvaziar carrinho')).not.toBeInTheDocument();
         });
 
-        it('deve exibir "Grátis" quando frete é 0', () => {
+        it('deve exibir valor zero quando frete é 0', () => {
             render(<CartView {...mockProps} items={[]} totals={{ subtotal: 0, shipping: 0, total: 0 }} />);
-            expect(screen.getByText('Grátis')).toBeInTheDocument();
+            expect(screen.getAllByText('R$ 0,00')).toHaveLength(3);
         });
 
         it('deve desabilitar botão de finalizar compra', () => {
@@ -120,7 +120,7 @@ describe('CartView', () => {
 
         it('deve chamar onUpdateQuantity ao clicar em -', () => {
             render(<CartView {...mockProps} />);
-            const minusButtons = screen.getAllByText('-');
+            const minusButtons = screen.getAllByRole('button', { name: /diminuir quantidade/i });
             fireEvent.click(minusButtons[0]);
             expect(mockProps.onUpdateQuantity).toHaveBeenCalledWith('1', 1); // 2 - 1
         });
@@ -135,12 +135,12 @@ describe('CartView', () => {
     describe('Estados de checkout', () => {
         it('deve exibir loading durante checkout', () => {
             render(<CartView {...mockProps} checkoutLoading={true} />);
-            expect(screen.getByText('Processando...')).toBeInTheDocument();
+            expect(screen.getByText('Processando…')).toBeInTheDocument();
         });
 
         it('deve desabilitar botão durante loading', () => {
             render(<CartView {...mockProps} checkoutLoading={true} />);
-            expect(screen.getByText('Processando...')).toBeDisabled();
+            expect(screen.getByText('Processando…')).toBeDisabled();
         });
 
         it('deve exibir erro de checkout', () => {

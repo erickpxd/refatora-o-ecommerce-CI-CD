@@ -11,13 +11,13 @@ module.exports = {
     extend: {
       colors: {
         brand: {
-          primary: '#ff433d',
-          secondary: '#da00a2',
-          accent: '#959595',
+          primary: 'var(--brand-primary)',
+          secondary: 'var(--brand-secondary)',
+          accent: 'var(--muted)',
         },
       },
       boxShadow: {
-        soft: '0 20px 35px -15px rgba(15, 23, 42, 0.25)',
+        soft: 'var(--shadow)',
       },
     },
   },

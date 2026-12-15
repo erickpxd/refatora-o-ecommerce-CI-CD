@@ -1,7 +1,5 @@
 // Sales Service - fluxo de compra
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ||
-  (process.env.NODE_ENV === 'production' ? '/api' : 'http://localhost:3000');
+import { API_URL, protectedFetch } from './api';
 
 export interface PurchaseItem {
   productId: number | string;
@@ -32,7 +30,7 @@ export const salesService = {
       })),
     };
 
-    const response = await fetch(`${API_URL}/sales/purchase`, {
+    const response = await protectedFetch(`${API_URL}/sales/purchase`, {
       method: 'POST',
       headers: authHeaders(token),
       body: JSON.stringify(payload),
@@ -46,3 +44,17 @@ export const salesService = {
     return await parseJsonSafe(response);
   },
 };
+
+export interface Purchase {
+  id: string;
+  sellerName: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  createdAt: string;
+  products: { productId: string; productName: string; productPrice: number; quantity: number }[];
+}
+
+export async function getPurchases(token: string, signal?: AbortSignal): Promise<Purchase[]> {
+  const response = await protectedFetch(`${API_URL}/sales/my-purchases`, { headers: authHeaders(token), signal });
+  if (!response.ok) throw new Error('Não foi possível carregar seus pedidos.');
+  return response.json();
+}

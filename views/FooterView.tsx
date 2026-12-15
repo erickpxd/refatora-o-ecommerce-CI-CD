@@ -1,31 +1,16 @@
-// Footer View - MVVM Architecture
-export default function FooterView() {
-  return (
-    <footer className="footer">
-      <div className="container">
-        <div className="footer-content">
-          <div className="footer-left">
-            <p>©2025 jala University</p>
-            <p>Publicado em 26 de abril de 2020</p>
-          </div>
-          <div className="footer-center">
-            <div className="social-icons">
-              <i className="fab fa-facebook-f"></i>
-              <i className="fab fa-instagram"></i>
-              <i className="fab fa-whatsapp"></i>
-            </div>
-            <div className="social-stats">
-              <span>289</span>
-              <span>152 mil</span>
-              <span>77</span>
-            </div>
-          </div>
-          <div className="footer-right">
-            <p>Fale com nosso time</p>
-          </div>
-        </div>
-      </div>
-    </footer>
-  );
-}
+import Link from 'next/link';
 
+export default function FooterView() {
+  return <footer className="market-footer">
+    <div className="shell footer-grid">
+      <div><Link className="brand-logo" href="/" aria-label="Qatu, início">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/market/logo.png" alt="Qatu" width="104" height="32" />
+      </Link><p>Descubra produtos e compre de vendedores em um só lugar.</p></div>
+      <div><h2>Comprar</h2><Link href="/products">Todos os produtos</Link><Link href="/products?sort=offers">Ofertas</Link><Link href="/cart">Meu carrinho</Link></div>
+      <div><h2>Minha conta</h2><Link href="/profile">Perfil</Link><Link href="/orders">Meus pedidos</Link></div>
+      <div><h2>Vender no Qatu</h2><Link href="/seller/request">Cadastro de vendedor</Link><Link href="/seller/products">Meus anúncios</Link></div>
+    </div>
+    <div className="shell footer-end"><span>© {new Date().getFullYear()} Qatu</span><span>Brasil · Português</span></div>
+  </footer>;
+}

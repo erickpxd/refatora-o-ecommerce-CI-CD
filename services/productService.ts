@@ -1,7 +1,5 @@
 // Product Service - Comunicação com API Backend
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ||
-  (process.env.NODE_ENV === 'production' ? '/api' : 'http://localhost:3000');
+import { API_URL, protectedFetch } from './api';
 
 export interface ProductFromAPI {
   id: string;
@@ -12,6 +10,8 @@ export interface ProductFromAPI {
   category: string;
   avaliation: number;
   imageUrl?: string;
+  sellerName?: string;
+  originalPrice?: number;
 }
 
 export interface ProductWithImage extends ProductFromAPI {
@@ -24,7 +24,7 @@ export interface ProductOwner {
 }
 
 export const PLACEHOLDER_IMAGE =
-  'https://placehold.co/600x600/0a0a0a/f4f4f4?text=Sem+Imagem';
+  '';
 
 export interface ProductComment {
   id: string;
@@ -52,6 +52,7 @@ export interface ProductQueryParams {
   sortOrder?: 'asc' | 'desc';
   priceMin?: number;
   priceMax?: number;
+  signal?: AbortSignal;
 }
 
 export interface CreateProductPayload {
@@ -101,6 +102,7 @@ export const productService = {
     const response = await fetch(`${API_URL}/products/all?${queryParams}`, {
       method: 'GET',
       headers: authHeaders(),
+      signal: params.signal,
     });
 
     if (!response.ok) {
@@ -147,12 +149,13 @@ export const productService = {
       avaliation: product.avaliation,
       image: product.imageUrl || PLACEHOLDER_IMAGE,
       owner: product.user,
+      originalPrice: product.originalPrice,
       comments,
     };
   },
 
   async getMyProducts(token: string): Promise<ProductFromAPI[]> {
-    const response = await fetch(`${API_URL}/products/my`, {
+    const response = await protectedFetch(`${API_URL}/products/my`, {
       headers: authHeaders(token),
     });
 
@@ -176,7 +179,7 @@ export const productService = {
       avaliation: payload.avaliation ?? 0,
     };
 
-    const response = await fetch(`${API_URL}/products/create`, {
+    const response = await protectedFetch(`${API_URL}/products/create`, {
       method: 'POST',
       headers: authHeaders(token),
       body: JSON.stringify(payloadWithDefaults),
@@ -191,15 +194,10 @@ export const productService = {
   },
 
   async updateProduct(productId: string | number, payload: UpdateProductPayload, token: string) {
-    const payloadWithDefaults = {
-      ...payload,
-      ...(payload.avaliation === undefined ? { avaliation: 0 } : {}),
-    };
-
-    const response = await fetch(`${API_URL}/products/${productId}`, {
+    const response = await protectedFetch(`${API_URL}/products/${productId}`, {
       method: 'PUT',
       headers: authHeaders(token),
-      body: JSON.stringify(payloadWithDefaults),
+      body: JSON.stringify(payload),
     });
 
     if (!response.ok) {
@@ -211,7 +209,7 @@ export const productService = {
   },
 
   async deleteProduct(productId: string | number, token: string) {
-    const response = await fetch(`${API_URL}/products/${productId}`, {
+    const response = await protectedFetch(`${API_URL}/products/${productId}`, {
       method: 'DELETE',
       headers: authHeaders(token),
     });
@@ -229,7 +227,7 @@ export const productService = {
   },
 
   async addComment(productId: string | number, payload: CreateCommentPayload, token: string) {
-    const response = await fetch(`${API_URL}/products/${productId}/comments`, {
+    const response = await protectedFetch(`${API_URL}/products/${productId}/comments`, {
       method: 'POST',
       headers: authHeaders(token),
       body: JSON.stringify(payload),
@@ -244,7 +242,7 @@ export const productService = {
   },
 
   async addRating(productId: string | number, payload: CreateRatingPayload, token: string) {
-    const response = await fetch(`${API_URL}/products/${productId}/ratings`, {
+    const response = await protectedFetch(`${API_URL}/products/${productId}/ratings`, {
       method: 'POST',
       headers: authHeaders(token),
       body: JSON.stringify(payload),

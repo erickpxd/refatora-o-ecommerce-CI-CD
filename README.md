@@ -10,8 +10,7 @@ npm ci
 npm run dev
 ```
 
-O app usa a porta `3001`. Por padrão, as chamadas passam pelo proxy do
-`qatu-infra`: a API principal usa `/api` e mensagens usam `/api/messages`.
+O app usa a porta `3001`. Ao executá-lo diretamente, aponte `QATU_INTERNAL_API_URL` para o endereço local do Qatu API. No Compose, o proxy do `qatu-infra` encaminha `/api` e `/api/messages`. Para carregar o catálogo, execute o seed de demonstração no Qatu API.
 
 ## Verificação
 

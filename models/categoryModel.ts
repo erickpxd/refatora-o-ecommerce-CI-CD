@@ -13,30 +13,30 @@ export interface Category {
 export const categories: Category[] = [
   {
     id: 1,
-    name: "Electronics",
+    name: "Eletrônicos",
     value: "ELECTRONICS",
-    image: "https://images.unsplash.com/photo-1510557880182-3d4d3cba35c1?auto=format&fit=crop&w=320&q=80",
+    image: "/market/tech-05.webp",
     icon: "fas fa-headphones"
   },
   {
     id: 2,
-    name: "Clothing",
+    name: "Moda",
     value: "CLOTHING",
-    image: "https://images.unsplash.com/photo-1503341455253-b2e723bb3dbb?auto=format&fit=crop&w=320&q=80",
+    image: "/market/style-02.webp",
     icon: "fas fa-tshirt"
   },
   {
     id: 3,
-    name: "Food",
+    name: "Alimentos",
     value: "FOOD",
-    image: "https://images.unsplash.com/photo-1506084868230-bb9d95c24759?auto=format&fit=crop&w=320&q=80",
+    image: "/market/home-01.webp",
     icon: "fas fa-utensils"
   },
   {
     id: 4,
-    name: "Other",
+    name: "Casa e acessórios",
     value: "OTHER",
-    image: "https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=320&q=80",
+    image: "/market/home-07.webp",
     icon: "fas fa-box"
   }
 ];
@@ -50,3 +50,5 @@ export class CategoryModel {
     return categories.find(category => category.id === id);
   }
 }
+
+export const categoryLabel = (value: string) => categories.find(category => category.value === value.toUpperCase())?.name ?? value;

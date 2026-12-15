@@ -27,12 +27,12 @@ describe('CategoryModel', () => {
             });
         });
 
-        it('deve incluir Electronics', () => {
+        it('deve incluir Eletrônicos', () => {
             const result = model.getCategories();
             const electronics = result.find(c => c.value === 'ELECTRONICS');
 
             expect(electronics).toBeDefined();
-            expect(electronics?.name).toBe('Electronics');
+            expect(electronics?.name).toBe('Eletrônicos');
         });
     });
 

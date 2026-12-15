@@ -1,9 +1,10 @@
-'use client'
+'use client';
 
-// Product View - MVVM Architecture
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { UnifiedProduct } from '@/viewModels/productViewModel';
-import { PLACEHOLDER_IMAGE } from '@/services/productService';
+import { categoryLabel } from '@/models/categoryModel';
+import { Icon, money, ProductImage } from '@/components/market';
 
 interface ProductViewProps {
   product: UnifiedProduct;
@@ -11,47 +12,33 @@ interface ProductViewProps {
 }
 
 export default function ProductView({ product, onAddToCart }: ProductViewProps) {
-  const imageSrc = product.image || PLACEHOLDER_IMAGE;
-  const priceLabel = Number(product.price).toLocaleString('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-  });
-  const outOfStock = product.amount !== undefined && product.amount <= 0;
+  const [added, setAdded] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const soldOut = product.amount !== undefined && product.amount <= 0;
+  const discount = product.originalPrice && product.originalPrice > Number(product.price)
+    ? Math.round((1 - Number(product.price) / product.originalPrice) * 100) : 0;
 
-  return (
-    <div className="product-card">
-      <div className="product-image">
-        <img
-          src={imageSrc}
-          alt={product.name}
-          loading="lazy"
-          width={280}
-          height={250}
-          style={{ objectFit: 'cover', width: '100%', height: '100%' }}
-          onError={(event) => {
-            const target = event.target as HTMLImageElement;
-            target.src = PLACEHOLDER_IMAGE;
-          }}
-        />
+  return <article className="product-card">
+    <Link className="product-media" href={`/products/${product.id}`} aria-label={`Ver item: ${product.name}`}>
+      <ProductImage src={product.image} name={product.name} />
+      {discount > 0 && <span className="discount">−{discount}%</span>}
+    </Link>
+    <div className="product-content">
+      <p className="product-category">{categoryLabel(product.category)}</p>
+      <h3 className="product-name"><Link href={`/products/${product.id}`}>{product.name}</Link></h3>
+      {product.sellerName && <p className="product-seller">{product.sellerName}</p>}
+      <div className="product-price">
+        {discount > 0 && <del aria-label="Preço anterior">{money(product.originalPrice!)}</del>}
+        <strong>{money(product.price)}</strong>
       </div>
-      <div className="product-info">
-        <div className="product-category">{product.category}</div>
-        <h3 className="product-name">{product.name}</h3>
-        <p className="product-description">{product.description}</p>
-        <div className="product-price">{priceLabel}</div>
-        <div className="product-actions">
-          <button 
-            className={`btn-product ${outOfStock ? 'btn-disabled' : ''}`} 
-            onClick={() => !outOfStock && onAddToCart(product)}
-            disabled={outOfStock}
-          >
-            {outOfStock ? 'Sem estoque' : 'Adicionar ao carrinho'}
-          </button>
-          <Link href={`/products/${product.id}`} className="product-link">
-            Ver item
-          </Link>
-        </div>
-      </div>
+      <button type="button" className="btn-secondary add-product" disabled={soldOut} onClick={() => {
+        onAddToCart(product);
+        setAdded(true);
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => setAdded(false), 1400);
+      }}><Icon name="bag" size={16} />{soldOut ? 'Esgotado' : added ? 'Adicionado' : 'Adicionar ao carrinho'}</button>
+      <span className="sr-only" role="status">{added ? `${product.name} foi adicionado ao carrinho.` : ''}</span>
     </div>
-  );
+  </article>;
 }

@@ -1,25 +1,26 @@
 'use client'
 
-import { useEffect, useState } from 'react';
+import { ProductImage, money } from '@/components/market';
+import { categoryLabel } from '@/models/categoryModel';
+
+import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { useRouter } from 'next/navigation';
-import { sellerRequestService, SellerRequest, SellerRequestStatus } from '@/services/sellerRequestService';
+import { sellerRequestService, sellerStatusLabels, SellerRequest, SellerRequestStatus } from '@/services/sellerRequestService';
 import { productService, ProductFromAPI } from '@/services/productService';
 import Link from 'next/link';
 
 export default function AdminSellerRequestsPage() {
-  const { token, user, isAuthenticated } = useAuth();
-  const router = useRouter();
+  const { token, user } = useAuth();
   const [requests, setRequests] = useState<SellerRequest[]>([]);
   const [statusFilter, setStatusFilter] = useState<SellerRequestStatus | ''>('');
   const [products, setProducts] = useState<ProductFromAPI[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [note, setNote] = useState('');
+  const [notes, setNotes] = useState<Record<string, string>>({});
 
   const isAdmin = user?.role === 'admin';
 
-  const loadRequests = async () => {
+  const loadRequests = useCallback(async () => {
     if (!token) return;
     setLoading(true);
     setError(null);
@@ -31,9 +32,9 @@ export default function AdminSellerRequestsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [token, statusFilter]);
 
-  const loadProducts = async () => {
+  const loadProducts = useCallback(async () => {
     if (!token) return;
     try {
       const list = await productService.getAllProducts({ page: 1, pageSize: 50 });
@@ -41,37 +42,22 @@ export default function AdminSellerRequestsPage() {
     } catch (err) {
       console.error(err);
     }
-  };
+  }, [token]);
 
   useEffect(() => {
     if (token && isAdmin) {
       loadRequests();
       loadProducts();
     }
-  }, [token, isAdmin, statusFilter]);
-
-  if (!isAuthenticated || !isAdmin) {
-    return (
-      <div className="page-container">
-        <div className="card">
-          <Link href="/" className="btn-secondary" style={{ marginBottom: '12px', display: 'inline-flex' }}>
-            ← Voltar para home
-          </Link>
-          <h1>Acesso restrito</h1>
-          <p>Esta página é exclusiva para administradores.</p>
-          <button className="btn-primary" onClick={() => router.push('/')}>Voltar</button>
-        </div>
-      </div>
-    );
-  }
+  }, [token, isAdmin, loadRequests, loadProducts]);
 
   const handleDecision = async (id: string, decision: 'APPROVED' | 'REJECTED') => {
     if (!token) return;
     setLoading(true);
     setError(null);
     try {
-      await sellerRequestService.review(id, decision, note, token);
-      setNote('');
+      await sellerRequestService.review(id, decision, notes[id] ?? '', token);
+      setNotes(previous => ({ ...previous, [id]: '' }));
       await loadRequests();
     } catch (err: any) {
       setError(err.message || 'Erro ao revisar.');
@@ -83,9 +69,6 @@ export default function AdminSellerRequestsPage() {
   return (
     <div className="page-container">
       <div className="card">
-        <Link href="/" className="btn-secondary" style={{ marginBottom: '12px', display: 'inline-flex' }}>
-          ← Voltar para home
-        </Link>
         <p className="eyebrow">Admin</p>
         <h1>Solicitações de vendedor</h1>
         <div className="filters-row">
@@ -100,12 +83,12 @@ export default function AdminSellerRequestsPage() {
           </label>
         </div>
 
-        {error && <div className="alert error">{error}</div>}
-        {loading && <p className="muted">Carregando...</p>}
+        {error && <div className="alert error" role="alert">{error}</div>}
+        {loading && <p className="muted" role="status">Carregando…</p>}
 
         <div className="dashboard-cards">
           <div className="dashboard-card">
-            <p className="muted">Total de produtos</p>
+            <p className="muted">Produtos na amostra</p>
             <h3>{products.length}</h3>
           </div>
           <div className="dashboard-card">
@@ -121,7 +104,7 @@ export default function AdminSellerRequestsPage() {
         <div className="requests-grid">
           {requests.map((req) => (
             <div key={req.id} className="request-card">
-              <div className={`badge status-${req.status.toLowerCase()}`}>{req.status}</div>
+              <div className={`badge status-${req.status.toLowerCase()}`}>{sellerStatusLabels[req.status]}</div>
               <p className="muted">Usuário: {req.user?.username} ({req.user?.email})</p>
               <p><strong>Motivo:</strong> {req.reason}</p>
               {req.admin_notes && <p><strong>Notas:</strong> {req.admin_notes}</p>}
@@ -129,8 +112,9 @@ export default function AdminSellerRequestsPage() {
               {req.status === 'PENDING' && (
                 <>
                   <textarea
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
+                    aria-label={`Notas para o solicitante ${req.user?.username ?? req.id}`}
+                    value={notes[req.id] ?? ''}
+                    onChange={(e) => setNotes(previous => ({ ...previous, [req.id]: e.target.value }))}
                     placeholder="Notas para o solicitante (opcional)"
                     rows={3}
                   />
@@ -160,11 +144,11 @@ export default function AdminSellerRequestsPage() {
           <div className="products-admin-grid">
             {products.map((p) => (
               <div key={p.id} className="product-admin-card">
-                <img src={p.imageUrl || 'https://placehold.co/400x300/0a0a0a/f4f4f4?text=Sem+Imagem'} alt={p.name} />
+                <div className="admin-media"><ProductImage src={p.imageUrl} name={p.name} /></div>
                 <div className="product-admin-info">
-                  <p className="muted">{p.category}</p>
+                  <p className="muted">{categoryLabel(p.category)}</p>
                   <h3>{p.name}</h3>
-                  <p className="muted">R$ {Number(p.price).toFixed(2)}</p>
+                  <p className="muted">{money(p.price)}</p>
                 </div>
               </div>
             ))}

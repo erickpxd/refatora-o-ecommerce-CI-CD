@@ -1,11 +1,11 @@
-'use client'
+'use client';
 
-// Header View - MVVM Architecture
-import { useEffect, useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import AuthModalView from './AuthModalView';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { AUTH_MODAL_EVENT } from '@/constants/events';
+import { Icon } from '@/components/market';
+import { loginUrl } from '@/services/session';
 
 interface HeaderViewProps {
   onSearch?: (query: string) => void;
@@ -13,151 +13,56 @@ interface HeaderViewProps {
 }
 
 export default function HeaderView({ onSearch, cartCount = 0 }: HeaderViewProps) {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-  const { isAuthenticated, user, logout } = useAuth();
+  const [query, setQuery] = useState('');
+  const [menu, setMenu] = useState(false);
+  const { user, logout } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+  const canSell = user?.role === 'seller' || user?.role === 'admin';
 
-  const handleSearch = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && onSearch) {
-      onSearch(searchQuery);
-    }
+  const handleSearch = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (onSearch) onSearch(query.trim());
+    else router.push(query.trim() ? `/products?q=${encodeURIComponent(query.trim())}` : '/products');
+    setMenu(false);
   };
 
-  const [showUserMenu, setShowUserMenu] = useState(false);
-
-  const handleUserClick = () => {
-    if (isAuthenticated) {
-      // Se estiver logado, abre/fecha menu do usuário
-      setShowUserMenu(!showUserMenu);
-    } else {
-      setIsAuthModalOpen(true);
-    }
-  };
-
-  const handleLogout = () => {
-    logout();
-    setShowUserMenu(false);
-  };
-
-  useEffect(() => {
-    const handleExternalOpen = () => setIsAuthModalOpen(true);
-    window.addEventListener(AUTH_MODAL_EVENT, handleExternalOpen);
-    return () => window.removeEventListener(AUTH_MODAL_EVENT, handleExternalOpen);
-  }, []);
-
-  return (
-    <>
-      <header className="header">
-        <div className="header-top">
-          <div className="container">
-            <div className="logo">
-              <Link href="/">
-                <img 
-                  src="/Assets/LOGO.png" 
-                  alt="Qatu Logo" 
-                  width={150}
-                  height={100}
-                  style={{ objectFit: 'contain' }}
-                />
-              </Link>
-            </div>
-            <div className="search-bar">
-              <input 
-                type="text" 
-                placeholder="Search for products..." 
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyPress={handleSearch}
-              />
-              <i className="fas fa-search"></i>
-            </div>
-            <div className="header-actions">
-              <div className="user-menu-container">
-                <div className="user-icon-container" onClick={handleUserClick} style={{ cursor: 'pointer' }}>
-                  {isAuthenticated ? (
-                    <div className="header-user-logged">
-                      <i className="fas fa-user-circle" style={{ fontSize: '24px', color: '#555' }}></i>
-                      <div className="header-user-info">
-                        <span className="header-user-name">{user?.username}</span>
-                        <span className="header-user-email">{user?.email}</span>
-                      </div>
-                      <i className="fas fa-chevron-down" style={{ fontSize: '12px', marginLeft: '5px' }}></i>
-                    </div>
-                  ) : (
-                    <i className="fas fa-user" style={{ fontSize: '20px' }}></i>
-                  )}
-                </div>
-                
-                {isAuthenticated && showUserMenu && (
-                  <div className="user-menu-dropdown">
-                    <div className="user-menu-item">
-                      <i className="fas fa-user"></i>
-                      <span>{user?.username}</span>
-                    </div>
-                    <div className="user-menu-item">
-                      <i className="fas fa-envelope"></i>
-                      <span>{user?.email}</span>
-                    </div>
-                    <div className="user-menu-divider"></div>
-                    <button className="user-menu-logout" onClick={handleLogout}>
-                      <i className="fas fa-sign-out-alt"></i>
-                      Sair
-                    </button>
-                  </div>
-                )}
-              </div>
-              <div className="flag-dropdown">
-                <img src="https://flagcdn.com/24x18/br.png" alt="BR" />
-                <span>BR</span>
-              </div>
-              {(!user || user.role !== 'seller') && (
-                <Link href="/seller/request" className="btn-secondary btn-compact" style={{ whiteSpace: 'nowrap' }}>
-                  Quero ser vendedor
-                </Link>
-              )}
-              <Link href="/sell" className="hidden md:inline-flex btn-primary btn-compact shadow-soft">
-                Anunciar produto
-              </Link>
-              <Link href="/cart" className="cart-icon" aria-label="Abrir carrinho">
-                <i className="fas fa-shopping-cart"></i>
-                <span className="cart-badge">{cartCount}</span>
-              </Link>
-            </div>
-          </div>
-        </div>
-        <nav className="navbar">
-          <div className="container">
-            <ul className="nav-links">
-              <li><Link href="/">Home</Link></li>
-              <li><Link href="/cart">Carrinho</Link></li>
-              <li><Link href="/sell">Anunciar</Link></li>
-              {(!user || user.role !== 'seller') && (
-                <li><Link href="/seller/request">Quero ser vendedor</Link></li>
-              )}
-              {(user?.role === 'seller' || user?.role === 'admin') && (
-                <li><Link href="/seller/products">Meus produtos</Link></li>
-              )}
-              {user?.role === 'admin' && (
-                <li><Link href="/admin/seller-requests">Solicitações</Link></li>
-              )}
-              <li><Link href="/products/1">Produto destaque</Link></li>
-            </ul>
-          </div>
-        </nav>
-      </header>
-
-      <AuthModalView
-        isOpen={isAuthModalOpen}
-        onClose={() => setIsAuthModalOpen(false)}
-      />
-      
-      {/* Overlay para fechar menu ao clicar fora */}
-      {showUserMenu && (
-        <div 
-          className="user-menu-overlay" 
-          onClick={() => setShowUserMenu(false)}
-        />
-      )}
-    </>
-  );
+  return <header className="market-header">
+    <div className="shell header-main">
+      <Link className="brand-logo" href="/" aria-label="Qatu, início">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/market/logo.png" width="106" height="33" alt="Qatu" />
+      </Link>
+      <form className="header-search" onSubmit={handleSearch} role="search">
+        <label className="sr-only" htmlFor="market-search">Buscar produtos</label>
+        <input id="market-search" type="search" placeholder="O que você está procurando?" value={query} onChange={event => setQuery(event.target.value)} />
+        <button aria-label="Buscar produtos" type="submit"><Icon name="search" /></button>
+      </form>
+      <div className="header-tools">
+        <label className="locale"><span className="sr-only">Idioma</span><select aria-label="Idioma" defaultValue="pt-BR"><option value="pt-BR">PT-BR</option></select></label>
+        <Link className="header-control" href={user ? '/profile' : loginUrl(pathname)} onClick={event => {
+          if (user || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          const { pathname, search, hash } = window.location;
+          router.push(loginUrl(pathname + search + hash));
+        }} aria-label={user ? 'Minha conta' : 'Entrar'}>
+          <Icon name="user" /><span>{user ? 'Minha conta' : 'Entrar'}</span>
+        </Link>
+        <Link className="header-control cart-icon" href="/cart" aria-label={`Abrir carrinho, ${cartCount} itens`}><Icon name="bag" /><span className="cart-badge">{cartCount}</span></Link>
+        <button className="header-control mobile-menu-toggle" type="button" aria-label={menu ? 'Fechar menu' : 'Abrir menu'} aria-expanded={menu} aria-controls="market-navigation" onClick={() => setMenu(!menu)}><Icon name="menu" /></button>
+      </div>
+    </div>
+    <nav id="market-navigation" className={`header-nav ${menu ? 'is-open' : ''}`} aria-label="Navegação principal" onKeyDown={event => { if (event.key === 'Escape') setMenu(false); }}>
+      <div className="shell">
+        <Link href="/" aria-current={pathname === '/' ? 'page' : undefined} onClick={() => setMenu(false)}>Início</Link>
+        <Link href="/products" aria-current={pathname === '/products' ? 'page' : undefined} onClick={() => setMenu(false)}>Categorias</Link>
+        <Link href="/products?sort=offers" onClick={() => setMenu(false)}>Ofertas</Link>
+        {user && <Link href="/orders" onClick={() => setMenu(false)}>Meus pedidos</Link>}
+        {canSell && <Link href="/seller/products" onClick={() => setMenu(false)}>Meus anúncios</Link>}
+        {user?.role === 'admin' && <Link href="/admin/seller-requests" onClick={() => setMenu(false)}>Solicitações</Link>}
+        <Link className="seller-link" href={canSell ? '/sell' : '/seller/request'} onClick={() => setMenu(false)}><Icon name="storefront" size={17} />{canSell ? 'Anunciar produto' : 'Venda no Qatu'}</Link>
+        {user && <button type="button" className="nav-exit" onClick={() => { logout(); setMenu(false); }}>Sair</button>}
+      </div>
+    </nav>
+  </header>;
 }

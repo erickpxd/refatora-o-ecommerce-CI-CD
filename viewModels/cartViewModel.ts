@@ -20,6 +20,7 @@ export interface CartProductInput {
 }
 
 const STORAGE_KEY = 'qatu-cart';
+const CART_UPDATED = 'qatu:cart-updated';
 
 const parseStorage = (): CartItem[] => {
   if (typeof window === 'undefined') return [];
@@ -37,17 +38,21 @@ export const useCartViewModel = () => {
   const [items, setItems] = useState<CartItem[]>([]);
 
   useEffect(() => {
-    setItems(parseStorage());
+    const sync = () => setItems(parseStorage());
+    sync();
+    window.addEventListener(CART_UPDATED, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(CART_UPDATED, sync);
+      window.removeEventListener('storage', sync);
+    };
   }, []);
 
   const persist = (updater: (prev: CartItem[]) => CartItem[]) => {
-    setItems((prev) => {
-      const nextItems = updater(prev);
-      if (typeof window !== 'undefined') {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextItems));
-      }
-      return nextItems;
-    });
+    const next = updater(parseStorage());
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    setItems(next);
+    window.dispatchEvent(new Event(CART_UPDATED));
   };
 
   const addItem = (product: CartProductInput, quantity: number = 1) => {
@@ -75,7 +80,7 @@ export const useCartViewModel = () => {
           price: numericPrice,
           image: product.image,
           amount: available,
-          quantity,
+          quantity: available === undefined ? quantity : Math.min(available, quantity),
         },
       ];
     });

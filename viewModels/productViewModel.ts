@@ -3,7 +3,7 @@
 // Product ViewModel - MVVM Architecture
 // Agora usa apenas a API - dados mockados removidos
 import { Product } from '@/models/productModel';
-import { enrichProductWithImage, productService } from '@/services/productService';
+import { enrichProductWithImage, productService, type ProductFromAPI } from '@/services/productService';
 import { useCallback, useEffect, useState } from 'react';
 import { PRODUCTS_UPDATED_EVENT } from '@/constants/events';
 
@@ -13,7 +13,12 @@ export interface UnifiedProduct extends Product {
   price: string | number;
   amount?: number;
   avaliation?: number;
+  originalPrice?: number;
+  sellerName?: string;
 }
+
+export const toCatalogProducts = (products: ProductFromAPI[]): UnifiedProduct[] =>
+  products.map(enrichProductWithImage);
 
 // Hook para usar o ViewModel (padrão MVVM com React)
 export const useProductViewModel = () => {
@@ -43,22 +48,7 @@ export const useProductViewModel = () => {
         search: searchQuery || undefined,
       });
       
-      // Adicionar imagens mockadas aos produtos da API
-      const productsWithImages = apiProducts.map(product => 
-        enrichProductWithImage(product)
-      );
-
-      // Converter para formato unificado
-      const unifiedProducts: UnifiedProduct[] = productsWithImages.map(product => ({
-        id: product.id,
-        name: product.name,
-        description: product.description,
-        price: product.price,
-        category: product.category,
-        image: product.image,
-        amount: product.amount,
-        avaliation: product.avaliation,
-      }));
+      const unifiedProducts = toCatalogProducts(apiProducts);
 
       setProducts(unifiedProducts);
       setFilteredProducts(unifiedProducts);

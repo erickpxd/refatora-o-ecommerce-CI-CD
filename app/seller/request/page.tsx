@@ -1,15 +1,16 @@
 'use client'
 
-import { useEffect, useState } from 'react';
-import { sellerRequestService, SellerRequestStatus } from '@/services/sellerRequestService';
+import { useCallback, useEffect, useState } from 'react';
+import { sellerRequestService, sellerStatusLabels, SellerRequestStatus } from '@/services/sellerRequestService';
 import { useAuth } from '@/context/AuthContext';
+import { loginUrl } from '@/services/session';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
-const MIN_REASON_LENGTH = 10;
+const MIN_REASON_LENGTH = 20;
 
 export default function SellerRequestPage() {
-  const { token, isAuthenticated, user } = useAuth();
+  const { token, user, logout } = useAuth();
   const router = useRouter();
   const [reason, setReason] = useState('');
   const [status, setStatus] = useState<SellerRequestStatus | null>(null);
@@ -17,7 +18,7 @@ export default function SellerRequestPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  const loadMyRequest = async () => {
+  const loadMyRequest = useCallback(async () => {
     if (!token) return;
     setLoading(true);
     try {
@@ -29,37 +30,19 @@ export default function SellerRequestPage() {
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    if (token) {
-      loadMyRequest();
-    }
   }, [token]);
 
-  if (!isAuthenticated) {
-    return (
-      <div className="page-container">
-        <div className="card">
-          <Link href="/" className="btn-secondary" style={{ marginBottom: '12px', display: 'inline-flex' }}>
-            ← Voltar para home
-          </Link>
-          <h1>Faça login para solicitar</h1>
-          <p>Você precisa estar autenticado para pedir acesso de vendedor.</p>
-          <button className="btn-primary" onClick={() => router.push('/')}>Voltar para home</button>
-        </div>
-      </div>
-    );
-  }
+  useEffect(() => {
+    if (token && user?.role === 'user') {
+      loadMyRequest();
+    }
+  }, [token, user?.role, loadMyRequest]);
 
-  if (user?.role === 'seller') {
+  if (user?.role === 'seller' || user?.role === 'admin') {
     return (
       <div className="page-container">
         <div className="card">
-          <Link href="/" className="btn-secondary" style={{ marginBottom: '12px', display: 'inline-flex' }}>
-            ← Voltar para home
-          </Link>
-          <h1>Você já é vendedor</h1>
+            <h1>Você já é vendedor</h1>
           <p>Acesse <Link href="/seller/products" className="link">Meus produtos</Link> para gerenciar seus anúncios.</p>
         </div>
       </div>
@@ -74,7 +57,7 @@ export default function SellerRequestPage() {
     try {
       const response = await sellerRequestService.create(reason, token);
       setStatus(response.status);
-      setSuccess('Solicitação enviada! Aguardando revisão do admin.');
+      setSuccess('Solicitação enviada. Aguarde a revisão.');
       setReason('');
     } catch (err: any) {
       setError(err.message || 'Erro ao enviar solicitação.');
@@ -102,29 +85,28 @@ export default function SellerRequestPage() {
   return (
     <div className="page-container">
       <div className="card">
-        <Link href="/" className="btn-secondary" style={{ marginBottom: '12px', display: 'inline-flex' }}>
-          ← Voltar para home
-        </Link>
         <p className="eyebrow">Solicitar permissão de vendedor</p>
-        <h1>Quero vender na Qatu</h1>
+        <h1>Quero vender no Qatu</h1>
         <p className="muted">
-          Conte rapidamente o que você pretende vender. Um admin irá revisar sua solicitação.
+          Conte rapidamente o que você pretende vender. Nossa equipe vai revisar sua solicitação.
         </p>
 
         {status && (
           <div className={`badge status-${status.toLowerCase()}`}>
-            Status: {status}
+            {sellerStatusLabels[status]}
           </div>
         )}
 
-        {!status && (
+        {(!status || status === 'REJECTED') && (
           <div className="form-group">
-            <label>Justificativa</label>
+            <label htmlFor="seller-reason">Justificativa</label>
             <textarea
+              id="seller-reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Ex: Quero vender acessórios personalizados..."
               rows={4}
+              maxLength={500}
             />
             <small className="muted">
               Mínimo {MIN_REASON_LENGTH} caracteres. ({reason.trim().length}/{MIN_REASON_LENGTH})
@@ -132,17 +114,22 @@ export default function SellerRequestPage() {
           </div>
         )}
 
-        {error && <div className="alert error">{error}</div>}
-        {success && <div className="alert success">{success}</div>}
+        {error && <div className="alert error" role="alert">{error}</div>}
+        {success && <div className="alert success" role="status">{success}</div>}
 
         <div className="actions-row">
-          {!status && (
+          {(!status || status === 'REJECTED') && (
             <button
               className="btn-primary"
               onClick={handleSubmit}
               disabled={loading || reason.trim().length < MIN_REASON_LENGTH}
             >
               {loading ? 'Enviando...' : 'Enviar solicitação'}
+            </button>
+          )}
+          {status === 'APPROVED' && (
+            <button className="btn-primary" type="button" onClick={() => { logout(); router.replace(loginUrl('/seller/products')); }}>
+              Entrar novamente para vender
             </button>
           )}
           {status === 'PENDING' && (

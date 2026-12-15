@@ -1,94 +1,64 @@
-/**
- * Testes E2E - Fluxo de Autenticação
- * 
- * Testes que simulam um usuário real usando o sistema de login/registro.
- */
-describe('Autenticação', () => {
-    beforeEach(() => {
-        // Visitar a página inicial antes de cada teste
-        cy.visit('/');
+const creds = () => ({ email: `comprador-${Date.now()}-${Cypress._.random(1000, 9999)}@qatu.example`, password: 'Local-Qatu-!2026' });
+
+describe('Conta e rotas protegidas', () => {
+  it('bloqueia requisições privadas antes do login e preserva a URL de retorno', () => {
+    const account = creds();
+    cy.request('POST', '/api/auth/signup', { ...account, username: 'Comprador local' });
+    cy.intercept('GET', '/api/products/my').as('privateRequest');
+    cy.visit('/seller/products?aba=rascunhos#itens');
+    cy.location('pathname').should('equal', '/login');
+    cy.location('search').then(search => {
+      expect(new URLSearchParams(search).get('returnTo')).to.equal('/seller/products?aba=rascunhos#itens');
     });
+    cy.get('@privateRequest.all').should('have.length', 0);
+    cy.login(account.email, account.password);
+    cy.location('pathname').should('equal', '/seller/products');
+    cy.location('search').should('equal', '?aba=rascunhos');
+    cy.location('hash').should('equal', '#itens');
+    cy.contains('Acesso restrito').should('be.visible');
+    cy.get('@privateRequest.all').should('have.length', 0);
+  });
 
-    describe('Modal de Login', () => {
-        it('deve abrir o modal quando clicar no botão de login', () => {
-            // Clicar no botão de login/conta
-            cy.contains('Login').click();
+  it('permite cadastro, abre o perfil e protege a sessão de links externos', () => {
+    const account = creds();
+    cy.visit('/login?returnTo=%2F%2Fother.example');
+    cy.contains('button', 'Criar conta').click();
+    cy.get('#register-username').type('Cliente Cypress');
+    cy.get('#register-email').type(account.email);
+    cy.get('#register-password').should('have.attr', 'minlength', '6').type(account.password, { log: false });
+    cy.contains('button', 'Criar minha conta').click();
+    cy.location('pathname').should('equal', '/');
+    cy.get('a[href="/profile"]').first().click();
+    cy.contains('h1', 'Cliente Cypress').should('be.visible');
+  });
 
-            // Verificar se o modal está visível
-            cy.get('.auth-modal').should('be.visible');
-            cy.contains('Entrar').should('be.visible');
-        });
+  it('apresenta erro de credenciais sem sair da tela de login', () => {
+    cy.visit('/login');
+    cy.login(creds().email, 'invalida');
+    cy.get('[role="alert"]').should('contain.text', 'E-mail ou senha incorretos');
+    cy.location('pathname').should('equal', '/login');
+  });
 
-        it('deve alternar entre abas de login e registro', () => {
-            cy.contains('Login').click();
+  it('trata sessão expirada antes de consultar o perfil ou os pedidos', () => {
+    const encoded = btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) - 10 }));
+    cy.intercept('GET', '/api/users/me').as('profile');
+    cy.intercept('GET', '/api/sales/my-purchases').as('orders');
+    cy.visit('/orders?status=aberto', { onBeforeLoad(win) { win.localStorage.setItem('token', `e30.${encoded}.invalid`); } });
+    cy.location('pathname').should('equal', '/login');
+    cy.contains('Sua sessão expirou').should('be.visible');
+    cy.get('@profile.all').should('have.length', 0);
+    cy.get('@orders.all').should('have.length', 0);
+  });
 
-            // Verificar aba de login ativa
-            cy.get('.auth-tab.active').should('contain', 'Login');
-
-            // Clicar na aba de registro
-            cy.contains('Registrar').click();
-
-            // Verificar aba de registro ativa
-            cy.get('.auth-tab.active').should('contain', 'Registrar');
-            cy.get('[id="register-username"]').should('be.visible');
-        });
-
-        it('deve fechar o modal ao clicar no X', () => {
-            cy.contains('Login').click();
-            cy.get('.auth-modal').should('be.visible');
-
-            // Clicar no botão de fechar
-            cy.get('.auth-modal-close').click();
-
-            // Modal deve estar fechado
-            cy.get('.auth-modal').should('not.exist');
-        });
-    });
-
-    describe('Formulário de Login', () => {
-        beforeEach(() => {
-            cy.contains('Login').click();
-        });
-
-        it('deve exibir mensagem de erro com credenciais inválidas', () => {
-            // Preencher formulário com dados inválidos
-            cy.get('[id="login-email"]').type('email@invalido.com');
-            cy.get('[id="login-password"]').type('senhaerrada');
-            cy.get('button[type="submit"]').click();
-
-            // Verificar mensagem de erro
-            cy.get('.auth-error').should('be.visible');
-        });
-
-        it('deve validar campos obrigatórios', () => {
-            // Tentar enviar sem preencher
-            cy.get('button[type="submit"]').click();
-
-            // Input de email deve ter validação HTML5
-            cy.get('[id="login-email"]:invalid').should('exist');
-        });
-    });
-
-    describe('Formulário de Registro', () => {
-        beforeEach(() => {
-            cy.contains('Login').click();
-            cy.contains('Registrar').click();
-        });
-
-        it('deve exibir todos os campos necessários', () => {
-            cy.get('[id="register-username"]').should('be.visible');
-            cy.get('[id="register-email"]').should('be.visible');
-            cy.get('[id="register-password"]').should('be.visible');
-        });
-
-        it('deve validar tamanho mínimo da senha', () => {
-            cy.get('[id="register-username"]').type('usuario');
-            cy.get('[id="register-email"]').type('email@teste.com');
-            cy.get('[id="register-password"]').type('12345'); // menos de 6 caracteres
-            cy.get('button[type="submit"]').click();
-
-            // Input deve estar inválido por minLength
-            cy.get('[id="register-password"]:invalid').should('exist');
-        });
-    });
+  it('limpa a sessão quando a próxima requisição privada retorna 401', () => {
+    const account = creds();
+    cy.request('POST', '/api/auth/signup', { ...account, username: 'Sessão revogada' });
+    cy.intercept('GET', '/api/sales/my-purchases', { statusCode: 401 }).as('revoked');
+    cy.visit('/orders');
+    cy.login(account.email, account.password);
+    cy.wait('@revoked');
+    cy.location('pathname').should('equal', '/login');
+    cy.contains('Sua sessão expirou').should('be.visible');
+    cy.window().then(win => expect(win.localStorage.getItem('token')).to.equal(null));
+  });
 });

@@ -1,9 +1,11 @@
 // Seller Request Service - fluxo de solicitação de vendedor e revisão
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ||
-  (process.env.NODE_ENV === 'production' ? '/api' : 'http://localhost:3000');
+import { API_URL, protectedFetch } from './api';
 
 export type SellerRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+export const sellerStatusLabels: Record<SellerRequestStatus, string> = {
+  PENDING: 'Pendente', APPROVED: 'Aprovada', REJECTED: 'Recusada',
+};
 
 const parseJsonSafe = async (response: Response) => {
   const text = await response.text();
@@ -40,7 +42,7 @@ export type SellerRequestDecision = 'APPROVED' | 'REJECTED';
 
 export const sellerRequestService = {
   async create(reason: string, token: string): Promise<SellerRequest> {
-    const response = await fetch(`${API_URL}/seller-requests`, {
+    const response = await protectedFetch(`${API_URL}/seller-requests`, {
       method: 'POST',
       headers: authHeaders(token),
       body: JSON.stringify({ reason }),
@@ -58,7 +60,7 @@ export const sellerRequestService = {
   },
 
   async getMine(token: string): Promise<SellerRequest | null> {
-    const response = await fetch(`${API_URL}/seller-requests/my-request`, {
+    const response = await protectedFetch(`${API_URL}/seller-requests/my-request`, {
       headers: authHeaders(token),
     });
     if (response.status === 404) return null;
@@ -70,7 +72,7 @@ export const sellerRequestService = {
   },
 
   async cancelMine(token: string): Promise<void> {
-    const response = await fetch(`${API_URL}/seller-requests/my-request`, {
+    const response = await protectedFetch(`${API_URL}/seller-requests/my-request`, {
       method: 'DELETE',
       headers: authHeaders(token),
     });
@@ -82,7 +84,7 @@ export const sellerRequestService = {
 
   async listAll(token: string, status?: SellerRequestStatus): Promise<SellerRequest[]> {
     const query = status ? `?status=${status}` : '';
-    const response = await fetch(`${API_URL}/seller-requests${query}`, {
+    const response = await protectedFetch(`${API_URL}/seller-requests${query}`, {
       headers: authHeaders(token),
     });
     if (!response.ok) {
@@ -99,7 +101,7 @@ export const sellerRequestService = {
     token: string
   ): Promise<SellerRequest> {
     const payload = { status: decision, admin_notes };
-    const response = await fetch(`${API_URL}/seller-requests/${id}/review`, {
+    const response = await protectedFetch(`${API_URL}/seller-requests/${id}/review`, {
       method: 'PUT',
       headers: authHeaders(token),
       body: JSON.stringify(payload),

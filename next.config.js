@@ -5,22 +5,9 @@ const nextConfig = {
   env: {
     NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL || '/api',
   },
-  images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'images.unsplash.com',
-      },
-      {
-        protocol: 'https',
-        hostname: 'cdn.jsdelivr.net',
-      },
-      {
-        protocol: 'https',
-        hostname: 'placehold.co',
-      },
-    ],
+  async rewrites() {
+    const api = process.env.QATU_INTERNAL_API_URL;
+    return api ? { fallback: [{ source: '/api/:path*', destination: `${api.replace(/\/$/, '')}/:path*` }] } : [];
   },
 }
-
 module.exports = nextConfig

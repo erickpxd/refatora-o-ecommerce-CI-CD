@@ -1,5 +1,5 @@
 // Auth Service - Comunicação com API Backend
-const API_URL = process.env.NEXT_PUBLIC_API_URL || '/api';
+import { API_URL } from './api';
 
 export interface LoginData {
   email: string;
@@ -31,8 +31,7 @@ export const authService = {
     });
 
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || 'Erro ao fazer login');
+      throw new Error(response.status === 409 || response.status === 401 ? 'E-mail ou senha incorretos.' : 'Não foi possível entrar. Tente novamente.');
     }
 
     return await response.json();
@@ -48,8 +47,7 @@ export const authService = {
     });
 
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || 'Erro ao registrar');
+      throw new Error(response.status === 409 ? 'Não foi possível cadastrar com esse e-mail.' : 'Confira os dados do cadastro e tente novamente.');
     }
 
     return await response.json();

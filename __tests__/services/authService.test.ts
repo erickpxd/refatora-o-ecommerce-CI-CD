@@ -58,6 +58,7 @@ describe('AuthService', () => {
             // Configura o mock para retornar erro
             (global.fetch as jest.Mock).mockResolvedValueOnce({
                 ok: false,
+                status: 409,
                 json: async () => ({ message: 'Credenciais inválidas' }),
             });
 
@@ -67,7 +68,7 @@ describe('AuthService', () => {
             };
 
             // Verifica se lança o erro esperado
-            await expect(authService.signIn(loginData)).rejects.toThrow('Credenciais inválidas');
+            await expect(authService.signIn(loginData)).rejects.toThrow('E-mail ou senha incorretos.');
         });
 
         it('deve lançar erro genérico quando API não retorna mensagem', async () => {
@@ -81,7 +82,7 @@ describe('AuthService', () => {
                 password: 'senha123',
             };
 
-            await expect(authService.signIn(loginData)).rejects.toThrow('Erro ao fazer login');
+            await expect(authService.signIn(loginData)).rejects.toThrow('Não foi possível entrar. Tente novamente.');
         });
     });
 
@@ -114,6 +115,7 @@ describe('AuthService', () => {
         it('deve lançar erro quando email já está em uso', async () => {
             (global.fetch as jest.Mock).mockResolvedValueOnce({
                 ok: false,
+                status: 409,
                 json: async () => ({ message: 'Email já cadastrado' }),
             });
 
@@ -123,7 +125,7 @@ describe('AuthService', () => {
                 password: 'senha123',
             };
 
-            await expect(authService.signUp(registerData)).rejects.toThrow('Email já cadastrado');
+            await expect(authService.signUp(registerData)).rejects.toThrow('Não foi possível cadastrar com esse e-mail.');
         });
     });
 });

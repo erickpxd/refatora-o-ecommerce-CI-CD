@@ -46,7 +46,7 @@ describe('ProductDetailView', () => {
         it('deve exibir skeleton loading quando loading é true', () => {
             render(<ProductDetailView {...mockProps} loading={true} />);
             // Verifica classes de animação skeleton
-            const skeleton = document.querySelector('.animate-pulse');
+            const skeleton = screen.getByRole('status', { name: 'Carregando produto' });
             expect(skeleton).toBeInTheDocument();
         });
 
@@ -64,14 +64,14 @@ describe('ProductDetailView', () => {
             expect(screen.getByRole('heading', { name: 'Produto Detalhe' })).toBeInTheDocument();
             expect(screen.getByText('Descrição completa')).toBeInTheDocument();
             expect(screen.getByText('R$ 199,99')).toBeInTheDocument();
-            expect(screen.getByText('ELECTRONICS')).toBeInTheDocument();
+            expect(screen.getByRole('link', { name: 'Eletrônicos' })).toBeInTheDocument();
         });
 
         it('deve exibir estoque e avaliações', () => {
             render(<ProductDetailView {...mockProps} />);
-            expect(screen.getByText('5 unidades')).toBeInTheDocument();
-            // "10 comentários" está dentro de um span, verificamos o texto aproximado ou partes dele
-            expect(screen.getByText(/10 comentários/)).toBeInTheDocument();
+            expect(screen.getByText('5 em estoque')).toBeInTheDocument();
+            // "10 avaliações" está dentro de um span, verificamos o texto aproximado ou partes dele
+            expect(screen.getByText(/10 avaliações/)).toBeInTheDocument();
         });
 
         it('deve renderizar comentários existentes', () => {
@@ -84,7 +84,7 @@ describe('ProductDetailView', () => {
     describe('Interações', () => {
         it('deve chamar onAddToCart ao clicar no botão', () => {
             render(<ProductDetailView {...mockProps} />);
-            fireEvent.click(screen.getByText('Colocar no carrinho'));
+            fireEvent.click(screen.getByText('Adicionar ao carrinho'));
             expect(mockProps.onAddToCart).toHaveBeenCalled();
         });
 
@@ -95,7 +95,7 @@ describe('ProductDetailView', () => {
             };
             render(<ProductDetailView {...noStockProps} />);
 
-            const button = screen.getByText('Sem estoque');
+            const button = screen.getByRole('button', { name: 'Adicionar ao carrinho' });
             expect(button).toBeDisabled();
         });
     });
@@ -103,7 +103,7 @@ describe('ProductDetailView', () => {
     describe('Formulários de Avaliação e Comentário', () => {
         it('deve permitir alterar nota de avaliação', () => {
             render(<ProductDetailView {...mockProps} />);
-            const input = document.querySelector('input[type="number"]') as HTMLInputElement;
+            const input = screen.getByLabelText('Avalie o produto');
             fireEvent.change(input, { target: { value: '5' } });
 
             expect(mockProps.onRatingChange).toHaveBeenCalledWith(5);
@@ -111,7 +111,7 @@ describe('ProductDetailView', () => {
 
         it('deve permitir escrever comentário', () => {
             render(<ProductDetailView {...mockProps} />);
-            const textarea = screen.getByPlaceholderText('Conte para a comunidade o que achou deste produto');
+            const textarea = screen.getByLabelText('Escreva um comentário');
             fireEvent.change(textarea, { target: { value: 'Meu review' } });
 
             expect(mockProps.onCommentChange).toHaveBeenCalledWith('Meu review');
@@ -123,7 +123,7 @@ describe('ProductDetailView', () => {
                 ratingSubmission: { loading: true, error: null, success: null },
             };
             render(<ProductDetailView {...loadingProps} />);
-            expect(screen.getByText('Enviando...')).toBeDisabled();
+            expect(screen.getByRole('button', { name: 'Enviar avaliação' })).toBeDisabled();
         });
 
         it('deve exibir mensagem de sucesso no comentário', () => {

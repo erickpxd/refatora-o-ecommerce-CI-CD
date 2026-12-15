@@ -39,8 +39,7 @@ describe('ProductView', () => {
 
             // Verifica se as informações aparecem na tela
             expect(screen.getByText('Produto Teste')).toBeInTheDocument();
-            expect(screen.getByText('Descrição do produto para teste')).toBeInTheDocument();
-            expect(screen.getByText('ELECTRONICS')).toBeInTheDocument();
+            expect(screen.getByText('Eletrônicos')).toBeInTheDocument();
             expect(screen.getByText('R$ 99,99')).toBeInTheDocument();
         });
 
@@ -55,7 +54,7 @@ describe('ProductView', () => {
         it('deve ter link para página de detalhes do produto', () => {
             render(<ProductView product={mockProduct} onAddToCart={mockOnAddToCart} />);
 
-            const link = screen.getByRole('link', { name: /ver item/i });
+            const link = screen.getAllByRole('link', { name: /produto teste/i })[0];
             expect(link).toHaveAttribute('href', '/products/1');
         });
     });
@@ -76,7 +75,7 @@ describe('ProductView', () => {
 
             render(<ProductView product={productNoStock} onAddToCart={mockOnAddToCart} />);
 
-            const button = screen.getByRole('button', { name: /sem estoque/i });
+            const button = screen.getByRole('button', { name: /esgotado/i });
             expect(button).toBeDisabled();
         });
 
@@ -85,7 +84,7 @@ describe('ProductView', () => {
 
             render(<ProductView product={productNoStock} onAddToCart={mockOnAddToCart} />);
 
-            const button = screen.getByRole('button', { name: /sem estoque/i });
+            const button = screen.getByRole('button', { name: /esgotado/i });
             fireEvent.click(button);
 
             expect(mockOnAddToCart).not.toHaveBeenCalled();

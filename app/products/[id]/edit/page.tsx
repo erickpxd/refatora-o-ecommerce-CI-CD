@@ -4,7 +4,6 @@ import ProductFormView from '@/views/ProductFormView';
 import { useProductFormViewModel } from '@/viewModels/productFormViewModel';
 import { useAuth } from '@/context/AuthContext';
 import { CreateProductPayload } from '@/services/productService';
-import Link from 'next/link';
 
 interface EditProductPageProps {
   params: {
@@ -31,11 +30,6 @@ export default function EditProductPage({ params }: EditProductPageProps) {
 
   return (
     <>
-      <div className="page-container" style={{ paddingTop: '16px' }}>
-        <Link href="/" className="btn-secondary" style={{ display: 'inline-flex', marginBottom: '12px' }}>
-          ← Voltar para home
-        </Link>
-      </div>
       <ProductFormView
         title="Atualize as informações do produto"
         ctaLabel="Salvar alterações"

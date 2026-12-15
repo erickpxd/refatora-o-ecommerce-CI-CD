@@ -1,103 +1,71 @@
-/**
- * Testes E2E - Fluxo de Produtos
- * 
- * Testes que simulam um usuário navegando pelos produtos.
- */
-describe('Produtos', () => {
-    beforeEach(() => {
-        cy.visit('/');
+describe('Marketplace e catálogo', () => {
+  it('carrega o catálogo real, pesquisa, filtra e pagina', () => {
+    cy.visit('/products');
+    cy.get('.product-card').should('have.length', 12);
+    cy.contains('button', 'Próxima').click();
+    cy.location('search').should('include', 'page=2');
+    cy.contains('Página 2').should('be.visible');
+    cy.get('#market-search').type('teclado{enter}');
+    cy.contains('.product-name', 'Teclado').should('be.visible');
+    cy.get('.product-card').should('have.length', 1);
+    cy.contains('a', 'Limpar filtros').click();
+    cy.contains('label', 'Categoria').find('select').select('FOOD');
+    cy.get('.product-card').should('have.length', 6);
+    cy.contains('label', 'Ordenar por').find('select').select('offers');
+    cy.get('.product-card').should('have.length', 2);
+    cy.get('.discount').should('have.length', 2);
+  });
+
+  it('abre o produto e aceita carrinho de visitante, com login ao finalizar', () => {
+    cy.visit('/');
+    cy.get('.product-card').filter(':has(.add-product:not(:disabled))').first().within(() => { cy.get('.product-media').click(); });
+    cy.location('pathname').should('match', /^\/products\/\d+/);
+    cy.get('.detail-image img').should('be.visible').and('have.prop', 'complete', true);
+    cy.get('h1').should('not.be.empty');
+    cy.contains('button', 'Adicionar ao carrinho').click();
+    cy.get('.cart-badge').should('have.text', '1');
+    cy.get('a[href="/cart"]').first().click();
+    cy.contains('Seu carrinho').should('be.visible');
+    cy.contains('button', 'Finalizar compra').click();
+    cy.location('pathname').should('equal', '/login');
+    cy.location('search').then(search => expect(new URLSearchParams(search).get('returnTo')).to.equal('/checkout'));
+  });
+
+  it('permite comprar e consultar o pedido pela API, no banco local', () => {
+    const email = `pedido-${Date.now()}@qatu.example`;
+    const password = 'Qatu-local-!2026';
+    cy.request('POST', '/api/auth/signup', { email, password, username: 'Comprador de testes' });
+    cy.visit('/products');
+    cy.get('button.add-product:not(:disabled)').first().click();
+    cy.get('.cart-badge').should('have.text', '1');
+    cy.visit('/checkout');
+    cy.login(email, password);
+    cy.location('pathname').should('equal', '/checkout');
+    cy.contains('button', 'Confirmar compra').click();
+    cy.contains('Compra realizada').should('be.visible');
+    cy.contains('a', 'Ver meus pedidos').click();
+    cy.contains(/Pedido #\d+/).should('be.visible');
+  });
+
+  [320, 375, 425, 768, 1024, 1440, 1920].forEach(width => {
+    it(`mantém navegação e páginas públicas sem overflow a ${width}px`, () => {
+      cy.viewport(width, 900);
+      cy.visit('/');
+      cy.get('.product-card').should('have.length.greaterThan', 5);
+      cy.window().then(win => expect(win.document.documentElement.scrollWidth, 'largura da página inicial').to.be.at.most(width));
+      if (Cypress.env('captureMarket') && [375, 1440].includes(width)) cy.screenshot(`qatu-inicio-${width}`, { capture: 'viewport' });
+      if (width < 768) {
+        cy.get('button[aria-label="Abrir menu"]').click();
+        cy.get('#market-navigation').should('be.visible');
+      }
+      cy.get('#market-navigation').contains('a', 'Categorias').click();
+      cy.location('pathname').should('equal', '/products');
+      cy.get('.catalog-page .product-card').should('have.length', 12);
+      cy.window().then(win => expect(win.document.documentElement.scrollWidth, 'largura do catálogo').to.be.at.most(width));
+      cy.get('.catalog-page .product-media').first().click();
+      cy.location('pathname').should('match', /^\/products\/\d+$/);
+      cy.get('.detail-image img').should('be.visible');
+      cy.window().then(win => expect(win.document.documentElement.scrollWidth, 'largura do detalhe').to.be.at.most(width));
     });
-
-    describe('Página Inicial', () => {
-        it('deve exibir a lista de produtos', () => {
-            // Verificar se há cards de produto
-            cy.get('.product-card').should('have.length.greaterThan', 0);
-        });
-
-        it('deve exibir informações do produto no card', () => {
-            cy.get('.product-card').first().within(() => {
-                // Verificar elementos do card
-                cy.get('.product-name').should('be.visible');
-                cy.get('.product-price').should('be.visible');
-                cy.get('.product-category').should('be.visible');
-            });
-        });
-
-        it('deve ter botão de adicionar ao carrinho', () => {
-            cy.get('.product-card').first().within(() => {
-                cy.contains('Adicionar ao carrinho').should('be.visible');
-            });
-        });
-    });
-
-    describe('Navegação para Detalhes', () => {
-        it('deve navegar para página de detalhes ao clicar em "Ver item"', () => {
-            cy.get('.product-card').first().within(() => {
-                cy.contains('Ver item').click();
-            });
-
-            // Verificar se navegou para página de detalhes
-            cy.url().should('include', '/products/');
-        });
-    });
-
-    describe('Filtro por Categoria', () => {
-        it('deve exibir categorias disponíveis', () => {
-            // Verificar se há botões/links de categoria
-            cy.get('.category-filter, .category-btn, [data-category]').should('exist');
-        });
-
-        it('deve filtrar produtos ao selecionar categoria', () => {
-            // Pegar categoria existente e clicar
-            cy.get('.category-filter, .category-btn, [data-category]').first().click();
-
-            // Produtos filtrados devem aparecer
-            cy.get('.product-card').should('exist');
-        });
-    });
-
-    describe('Detalhes do Produto', () => {
-        beforeEach(() => {
-            // Navegar para um produto específico
-            cy.get('.product-card').first().within(() => {
-                cy.contains('Ver item').click();
-            });
-        });
-
-        it('deve exibir informações completas do produto', () => {
-            // Verificar elementos da página de detalhes
-            cy.get('.product-name, h1').should('be.visible');
-            cy.get('.product-price').should('be.visible');
-            cy.get('.product-description').should('be.visible');
-        });
-
-        it('deve ter botão de adicionar ao carrinho na página de detalhes', () => {
-            cy.contains('Adicionar ao carrinho').should('be.visible');
-        });
-    });
-
-    describe('Carrinho', () => {
-        it('deve adicionar produto ao carrinho', () => {
-            // Clicar em adicionar ao carrinho
-            cy.get('.product-card').first().within(() => {
-                cy.contains('Adicionar ao carrinho').click();
-            });
-
-            // Verificar se o carrinho foi atualizado (badge ou contador)
-            cy.get('.cart-count, .cart-badge, [data-cart-count]').should('exist');
-        });
-
-        it('deve navegar para página do carrinho', () => {
-            // Primeiro adicionar um item
-            cy.get('.product-card').first().within(() => {
-                cy.contains('Adicionar ao carrinho').click();
-            });
-
-            // Clicar no ícone/link do carrinho
-            cy.get('.cart-icon, [data-testid="cart"], a[href="/cart"]').first().click();
-
-            // Verificar se está na página do carrinho
-            cy.url().should('include', '/cart');
-        });
-    });
+  });
 });
