@@ -32,7 +32,8 @@ export class UsersController {
         }
 
         // Convert BigInt to string for JSON response
-        return JSON.parse(JSON.stringify(userData, (key, value) =>
+        const { id_user, username, email, role } = userData;
+        return JSON.parse(JSON.stringify({ id_user, username, email, role }, (key, value) =>
             typeof value === 'bigint' ? value.toString() : value
         ));
     }

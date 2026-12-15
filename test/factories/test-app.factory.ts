@@ -2,8 +2,22 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import { AppModule } from '../../src/app.module';
 import { PrismaService } from '../../src/modules/prisma/prisma.service';
-import { PrismaClient } from 'generated/prisma-test';
+import { PrismaClient } from '@prisma/client';
 import { TestDatabase } from '../helpers/test-database';
+
+// SQLite represents auto-incremented IDs as integers. The app uses BigInt IDs in PostgreSQL.
+function toSqliteInput(value: unknown): unknown {
+    if (typeof value === 'bigint') {
+        const id = Number(value);
+        if (!Number.isSafeInteger(id)) throw new RangeError('Fixture ID is outside the SQLite test range');
+        return id;
+    }
+    if (Array.isArray(value)) return value.map(toSqliteInput);
+    if (value && Object.getPrototypeOf(value) === Object.prototype) {
+        return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, toSqliteInput(item)]));
+    }
+    return value;
+}
 
 /**
  * Factory para criação de aplicações NestJS para testes E2E.
@@ -28,7 +42,15 @@ export class TestAppFactory {
      * @returns Promise com a aplicação inicializada
      */
     static async create(): Promise<INestApplication> {
-        const testClient = await TestDatabase.getClient();
+        const testClient = (await TestDatabase.getClient()).$extends({
+            query: {
+                $allModels: {
+                    $allOperations({ args, query }) {
+                        return query(toSqliteInput(args) as typeof args);
+                    },
+                },
+            },
+        });
 
         const moduleFixture: TestingModule = await Test.createTestingModule({
             imports: [AppModule],

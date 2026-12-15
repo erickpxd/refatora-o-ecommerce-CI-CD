@@ -18,9 +18,11 @@ Conversas não pertencem a este serviço. Elas são atendidas pelo repositório
 cp .env.example .env
 npm ci
 npx prisma migrate dev
-npm run seed:dev
+QATU_DEMO_SEED=true npm run seed:dev
 npm run dev
 ```
+
+O seed opcional adiciona 36 anúncios de demonstração e preserva os registros existentes. As imagens ficam em `public/market/` no Qatu App.
 
 A API usa a porta `3000` e publica Swagger em `/api/docs`.
 

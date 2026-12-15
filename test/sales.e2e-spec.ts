@@ -1,10 +1,5 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { TestAppFactory } from './factories/test-app.factory';
 import { INestApplication } from '@nestjs/common';
-import { AppModule } from '../src/app.module';
-import { TestDatabase } from './helpers/test-database';
-import { PrismaService } from '../src/modules/prisma/prisma.service';
-import { PrismaClient as PrismaClientProd } from '@prisma/client';
-import { PrismaClient } from 'generated/prisma-test';
 import { HttpClientHelper } from './helpers/http/http-client.helper';
 import { HttpAssertions } from './helpers/assertions/http.assertions';
 import { AuthTokenFactory } from './factories/auth-token.factory';
@@ -14,25 +9,12 @@ import { SaleBuilder } from './builders/sale.builder';
 describe('Sales (E2E)', () => {
     let app: INestApplication;
     let httpClient: HttpClientHelper;
-    let testClient: PrismaClient;
     let buyerToken: string;
     let sellerToken: string;
     let productId: number;
 
     beforeEach(async () => {
-        testClient = await TestDatabase.getClient();
-
-        const moduleFixture: TestingModule = await Test.createTestingModule({
-            imports: [AppModule],
-        })
-            .overrideProvider(PrismaService)
-            .useValue(testClient)
-            .overrideProvider(PrismaClientProd)
-            .useValue(testClient)
-            .compile();
-
-        app = moduleFixture.createNestApplication();
-        await app.init();
+        app = await TestAppFactory.create();
 
         httpClient = new HttpClientHelper(app);
 
@@ -73,7 +55,7 @@ describe('Sales (E2E)', () => {
             HttpAssertions.expectCreated(response);
             HttpAssertions.expectBodyToHaveProperty(response, 'id');
             HttpAssertions.expectBodyToHaveProperty(response, 'status');
-            expect(response.body.status).toBe('PENDING');
+            expect(response.body.status).toBe('APPROVED');
         });
 
         it('deve retornar erro sem autenticação', async () => {

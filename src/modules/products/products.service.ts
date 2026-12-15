@@ -1,5 +1,5 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { Category, Prisma, PrismaClient } from '@prisma/client';
+import { Category, Prisma, PrismaClient, type Product } from '@prisma/client';
 import { CommentResponseDto, CreateCommentDto } from './dto/createComment.dto';
 import { AverageRatingDto, CreateRatingDto, RatingResponseDto } from './dto/createRating.dto';
 import { ProductCreationDto } from './dto/productCreation.dto';
@@ -9,7 +9,7 @@ import { ProductGetDto } from './dto/ProductGet.dto';
 export class ProductsService {
   constructor(private prisma: PrismaClient) { }
 
-  private mapProduct(product: any): ProductGetDto {
+  private mapProduct(product: Product & { user?: { username: string } }): ProductGetDto {
     return {
       id: product.id.toString(),
       name: product.name,
@@ -19,6 +19,8 @@ export class ProductsService {
       category: product.category,
       avaliation: product.avaliation,
       imageUrl: product.image_url ?? undefined,
+      ...(product.original_price && product.original_price > product.price ? { originalPrice: product.original_price / 100 } : {}),
+      ...(product.user ? { sellerName: product.user.username } : {}),
     };
   }
 
@@ -60,9 +62,11 @@ export class ProductsService {
     }
 
     if (search) {
+      const match: Prisma.StringFilter = { contains: search };
+      if (/^postgres(?:ql)?:/.test(process.env.DATABASE_URL ?? '')) match.mode = 'insensitive';
       where.OR = [
-        { name: { contains: search } },
-        { description: { contains: search } },
+        { name: match },
+        { description: match },
       ];
     }
 
@@ -73,12 +77,18 @@ export class ProductsService {
       };
     }
 
+    if (sortBy === 'offers') {
+      where.original_price = { gt: this.prisma.product.fields.price };
+    }
+
     const allowedSortFields = ['price', 'avaliation', 'created_at'];
     const normalizedSortBy = sortBy && allowedSortFields.includes(sortBy) ? sortBy : undefined;
-    const orderBy = normalizedSortBy ? ({ [normalizedSortBy]: sortOrder } as Prisma.ProductOrderByWithRelationInput) : undefined;
+    const orderBy: Prisma.ProductOrderByWithRelationInput[] = normalizedSortBy
+      ? [{ [normalizedSortBy]: sortOrder }, { id: sortOrder }]
+      : [{ id: 'asc' }];
 
-    const currentPage = Number(page) || 1;
-    const currentPageSize = Number(pageSize) || 10;
+    const currentPage = Math.max(1, Math.floor(Number(page)) || 1);
+    const currentPageSize = Math.min(100, Math.max(1, Math.floor(Number(pageSize)) || 10));
     const skip = (currentPage - 1) * currentPageSize;
     const take = currentPageSize;
 

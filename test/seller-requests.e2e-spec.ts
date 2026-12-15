@@ -1,9 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { TestAppFactory } from './factories/test-app.factory';
 import { INestApplication } from '@nestjs/common';
-import { AppModule } from '../src/app.module';
 import { TestDatabase } from './helpers/test-database';
-import { PrismaService } from '../src/modules/prisma/prisma.service';
-import { PrismaClient as PrismaClientProd } from '@prisma/client';
 import { PrismaClient } from 'generated/prisma-test';
 import { HttpClientHelper } from './helpers/http/http-client.helper';
 import { HttpAssertions } from './helpers/assertions/http.assertions';
@@ -21,17 +18,7 @@ describe('Seller Requests (E2E)', () => {
     beforeEach(async () => {
         testClient = await TestDatabase.getClient();
 
-        const moduleFixture: TestingModule = await Test.createTestingModule({
-            imports: [AppModule],
-        })
-            .overrideProvider(PrismaService)
-            .useValue(testClient)
-            .overrideProvider(PrismaClientProd)
-            .useValue(testClient)
-            .compile();
-
-        app = moduleFixture.createNestApplication();
-        await app.init();
+        app = await TestAppFactory.create();
 
         httpClient = new HttpClientHelper(app);
 
@@ -120,7 +107,8 @@ describe('Seller Requests (E2E)', () => {
             const response = await httpClient.getMySellerRequest(userToken);
 
             HttpAssertions.expectSuccess(response);
-            expect(response.body).toBeNull();
+            // Nest returns an empty HTTP body for a null handler result.
+            expect([undefined, '', 'null']).toContain(response.text);
         });
 
         it('deve retornar erro sem autenticação', async () => {

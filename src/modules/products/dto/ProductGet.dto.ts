@@ -1,4 +1,4 @@
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { IsEnum, IsNumber, IsString } from "class-validator";
 import { Category } from "@prisma/client";
 
@@ -60,4 +60,10 @@ export class ProductGetDto {
   })
   @IsString()
   imageUrl?: string;
+
+  @ApiPropertyOptional({ description: 'Preço anterior em reais, quando houver oferta' })
+  originalPrice?: number;
+
+  @ApiPropertyOptional({ description: 'Nome público do vendedor' })
+  sellerName?: string;
 }
