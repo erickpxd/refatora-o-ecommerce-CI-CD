@@ -82,7 +82,7 @@ curl -i http://127.0.0.1:30080/api/products/all
 
 ### Deploy na Azure
 
-Na `main`, os três repositórios de aplicação disparam a pipeline de infraestrutura depois de publicar a imagem. O job de disparo acompanha o resultado do deploy na Azure. Com `QATU_AZURE_ENABLED=true`, a pipeline da `main` de infraestrutura envia o deploy ao runner Azure. O runner `microk8s` executa os jobs do fluxo anterior quando a opção Azure está desativada.
+Na `main`, os três repositórios de aplicação disparam a pipeline de infraestrutura depois de publicar a imagem. O job de disparo acompanha o resultado do deploy na Azure. As pipelines da `main` de infraestrutura continuam na fila se outra atualização chegar enquanto aguardam o runner. Com `QATU_AZURE_ENABLED=true`, a pipeline da `main` de infraestrutura envia o deploy ao runner Azure. O runner `microk8s` executa os jobs do fluxo anterior quando a opção Azure está desativada.
 
 O projeto de infraestrutura precisa da variável protegida `QATU_AZURE_ENABLED=true` e de um runner de projeto protegido, com executor Shell e tag `qatu-azure`. As variáveis protegidas `TF_VAR_registry_username` e `TF_VAR_registry_password` devem ter acesso de leitura às três imagens. Na VM, o usuário do runner precisa de acesso ao MicroK8s e ao arquivo `~/.config/qatu/azure.tfvars.json`, que deve ficar acessível somente ao runner e conter `jwt_secret`, `api_postgres_password`, `messages_postgres_password` e `cors_origins`.
 

@@ -1,3 +1,10 @@
+workflow:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      auto_cancel:
+        on_new_commit: none
+    - when: always
+
 stages:
   - validate
   - plan
