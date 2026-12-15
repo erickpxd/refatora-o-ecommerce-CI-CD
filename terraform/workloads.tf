@@ -189,7 +189,10 @@ resource "kubernetes_deployment_v1" "messages_db" {
 resource "kubernetes_deployment_v1" "api" {
   # HPA controls replicas after initial deployment.
   lifecycle {
-    ignore_changes = [spec[0].replicas]
+    ignore_changes = [
+      spec[0].replicas,
+      spec[0].template[0].metadata[0].annotations["kubectl.kubernetes.io/restartedAt"],
+    ]
   }
 
   metadata {
@@ -300,6 +303,10 @@ resource "kubernetes_deployment_v1" "api" {
 }
 
 resource "kubernetes_deployment_v1" "messages" {
+  lifecycle {
+    ignore_changes = [spec[0].template[0].metadata[0].annotations["kubectl.kubernetes.io/restartedAt"]]
+  }
+
   metadata {
     name      = "messages"
     namespace = kubernetes_namespace_v1.qatu.metadata[0].name
@@ -396,7 +403,10 @@ resource "kubernetes_deployment_v1" "messages" {
 resource "kubernetes_deployment_v1" "frontend" {
   # HPA controls replicas after initial deployment.
   lifecycle {
-    ignore_changes = [spec[0].replicas]
+    ignore_changes = [
+      spec[0].replicas,
+      spec[0].template[0].metadata[0].annotations["kubectl.kubernetes.io/restartedAt"],
+    ]
   }
 
   metadata {
