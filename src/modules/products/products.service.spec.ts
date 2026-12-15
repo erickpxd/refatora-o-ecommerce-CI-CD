@@ -135,17 +135,27 @@ describe('ProductsService', () => {
       );
     });
 
-    it('should search by name or description', async () => {
+    it.each([
+      ['postgresql://localhost/qatu', { contains: 'laptop', mode: 'insensitive' }],
+      ['file:./test.db', { contains: 'laptop' }],
+    ])('should search by name or description with %s', async (databaseUrl, searchFilter) => {
       mockPrisma.product.findMany.mockResolvedValue([]);
-
-      await service.findAll(undefined, 'laptop');
+      const environment = jest.replaceProperty(process, 'env', {
+        ...process.env,
+        DATABASE_URL: databaseUrl,
+      });
+      try {
+        await service.findAll(undefined, 'laptop');
+      } finally {
+        environment.restore();
+      }
 
       expect(mockPrisma.product.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
             OR: expect.arrayContaining([
-              { name: { contains: 'laptop' } },
-              { description: { contains: 'laptop' } },
+              { name: searchFilter },
+              { description: searchFilter },
             ]),
           }),
         })
