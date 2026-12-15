@@ -59,6 +59,8 @@ terraform:plan:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "pipeline"'
       when: never
+    - if: '$CI_COMMIT_BRANCH == "main" && $QATU_AZURE_ENABLED == "true"'
+      when: never
     - !reference [.ci-rules, rules]
   script:
     - terraform -chdir="$TF_ROOT" init -input=false -reconfigure
@@ -78,7 +80,7 @@ terraform:apply:
   needs:
     - terraform:plan
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "pipeline"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "pipeline" && $QATU_AZURE_ENABLED != "true"'
   script:
     - terraform -chdir="$TF_ROOT" init -input=false -reconfigure
     - &protect_terraform_plan |
@@ -123,7 +125,7 @@ verify:deployment:
   needs:
     - terraform:apply
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "pipeline"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "pipeline" && $QATU_AZURE_ENABLED != "true"'
   script:
     - terraform -chdir="$TF_ROOT" init -input=false -reconfigure
     - terraform -chdir="$TF_ROOT" output
@@ -169,7 +171,7 @@ verify:autoscaling:
   needs:
     - verify:deployment
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "pipeline" && $RUN_AUTOSCALING_TEST == "true"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "pipeline" && $QATU_AZURE_ENABLED != "true" && $RUN_AUTOSCALING_TEST == "true"'
   script:
     - &verify_autoscaling |
       terraform -chdir="$TF_ROOT" init -input=false -reconfigure
