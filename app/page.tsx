@@ -64,6 +64,16 @@ export default function Home() {
       </div>
     </section>
 
+    <section className="summer-offers" aria-labelledby="summer-offers-title">
+      <div>
+        <h2 id="summer-offers-title">Saldos de Verão</h2>
+        <p>Encontre produtos com descontos em tecnologia, moda e mais.</p>
+      </div>
+      <Link className="btn-primary" href="/products?sort=offers">
+        Ver ofertas <Icon name="arrow" size={17} />
+      </Link>
+    </section>
+
     <section className="home-section" aria-labelledby="categories-title">
       <h2 id="categories-title">Navegue por categoria</h2>
       <div className="popular-grid">
