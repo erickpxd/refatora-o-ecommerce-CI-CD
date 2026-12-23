@@ -65,7 +65,7 @@ services:
   messages:
     image: qatu-mensagens:local
     build:
-      context: ../nginx
+      context: ../messages
       dockerfile: Dockerfile
     restart: unless-stopped
     environment:

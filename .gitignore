@@ -1,0 +1,20 @@
+# Dependências e saídas locais
+node_modules/
+.next/
+dist/
+coverage/
+
+# Configuração local
+.env
+.env.*
+!.env.example
+infrastructure/env/dev.env
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+tfplan

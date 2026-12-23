@@ -1,20 +1,13 @@
 # Qatu Infra
 
-Infraestrutura local e provisionamento IaC (Terraform + MicroK8s) dos quatro repositórios Qatu.
+Infraestrutura do marketplace Qatu para desenvolvimento com Docker Compose e
+provisionamento com Terraform e MicroK8s.
 
-## Repositórios esperados
+## Estrutura do monorepo
 
-Mantenha os clones como irmãos para o build local:
-
-```text
-quarteto-barbudo/
-├── qatu-api/
-├── qatu-app/
-├── qatu-infra/
-└── qatu-mensagens/
-```
-
-> Nesta cópia local de trabalho, os diretórios `frontend`, `backend` e `nginx` correspondem, respectivamente, aos projetos **Qatu API** (`qatu-api`), **Qatu App** (`qatu-app`) e **Qatu Mensagens** (`qatu-mensagens`).
+Os contextos do Compose apontam para `../backend`, `../frontend` e `../messages`.
+A configuração do proxy fica em `nginx/`, dentro desta pasta. Consulte o
+[README do monorepo](../README.md) para uma visão geral.
 
 ## Desenvolvimento local (Docker Compose)
 

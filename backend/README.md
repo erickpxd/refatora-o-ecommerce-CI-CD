@@ -9,8 +9,7 @@ API principal do marketplace Qatu, construída com NestJS, Prisma e PostgreSQL.
 - solicitações de vendedor;
 - vendas, pedidos e pagamentos.
 
-Conversas não pertencem a este serviço. Elas são atendidas pelo repositório
-`qatu-mensagens`.
+Conversas não pertencem a este serviço. Elas são atendidas pelo [serviço de mensagens](../messages/README.md).
 
 ## Desenvolvimento
 
@@ -33,4 +32,4 @@ npm test
 npm run build
 ```
 
-Para executar a solução completa, use o Compose do repositório `qatu-infra`.
+Para executar a solução completa, use o [Docker Compose da infraestrutura](../infrastructure/README.md).
