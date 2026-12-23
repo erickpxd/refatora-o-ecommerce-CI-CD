@@ -1,0 +1,222 @@
+workflow:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      auto_cancel:
+        on_new_commit: none
+    - when: always
+
+stages:
+  - validate
+  - plan
+  - deploy
+  - verify
+
+variables:
+  TF_ROOT: "terraform"
+  TF_IN_AUTOMATION: "true"
+
+.ci-rules:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH =~ /^(feature|fix)\/.*/'
+
+.microk8s-env:
+  tags:
+    - microk8s
+  before_script:
+    - export KUBE_CONFIG_PATH="${HOME}/.kube/config"
+    - export TF_VAR_kubeconfig_path="${HOME}/.kube/config"
+
+validate:compose:
+  stage: validate
+  image: docker:27-cli
+  interruptible: true
+  rules: !reference [.ci-rules, rules]
+  script:
+    - docker compose --env-file env/dev.env.example -f docker-compose.dev.yml config --no-path-resolution --quiet
+
+validate:nginx:
+  stage: validate
+  image:
+    name: nginx:alpine
+    entrypoint: [""]
+  interruptible: true
+  rules: !reference [.ci-rules, rules]
+  script:
+    - printf '127.0.0.1 frontend-dev backend-dev messages-dev\n' >> /etc/hosts
+    - ACTIVE_COLOR=dev envsubst '$ACTIVE_COLOR' < nginx/default.conf.template > /etc/nginx/conf.d/default.conf
+    - nginx -t
+
+validate:terraform:
+  stage: validate
+  image:
+    name: hashicorp/terraform:1.9
+    entrypoint: [""]
+  interruptible: true
+  rules: !reference [.ci-rules, rules]
+  script:
+    - terraform -chdir="$TF_ROOT" fmt -check -recursive
+    - terraform -chdir="$TF_ROOT" init -backend=false -input=false
+    - terraform -chdir="$TF_ROOT" validate
+    - terraform -chdir="$TF_ROOT" test -test-directory=tests
+
+terraform:plan:
+  stage: plan
+  extends: .microk8s-env
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "pipeline"'
+      when: never
+    - if: '$CI_COMMIT_BRANCH == "main" && $QATU_AZURE_ENABLED == "true"'
+      when: never
+    - !reference [.ci-rules, rules]
+  script:
+    - terraform -chdir="$TF_ROOT" init -input=false -reconfigure
+    - terraform -chdir="$TF_ROOT" plan -input=false -no-color -out=tfplan
+    - terraform -chdir="$TF_ROOT" show -no-color tfplan > terraform-plan.txt
+  artifacts:
+    access: maintainer
+    paths:
+      - terraform/tfplan
+      - terraform-plan.txt
+    expire_in: 7 days
+
+terraform:apply:
+  stage: deploy
+  resource_group: qatu-deployment
+  extends: .microk8s-env
+  needs:
+    - terraform:plan
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "pipeline" && $QATU_AZURE_ENABLED != "true"'
+  script:
+    - terraform -chdir="$TF_ROOT" init -input=false -reconfigure
+    - &protect_terraform_plan |
+      python3 - <<'PY'
+      import json, os, subprocess, sys
+      tf_root = os.environ.get("TF_ROOT", "terraform")
+      plan = json.loads(subprocess.check_output(
+          ["terraform", f"-chdir={tf_root}", "show", "-json", "tfplan"],
+          text=True,
+      ))
+      protected = {
+          "kubernetes_namespace_v1.qatu",
+          "kubernetes_persistent_volume_claim_v1.api_pgdata",
+          "kubernetes_persistent_volume_claim_v1.messages_pgdata",
+          "kubernetes_deployment_v1.api_db",
+          "kubernetes_deployment_v1.messages_db",
+          "kubernetes_secret_v1.qatu_secrets",
+          "kubernetes_secret_v1.gitlab_registry",
+      }
+      blocked = [
+          (rc["address"], rc["change"]["actions"])
+          for rc in plan.get("resource_changes", [])
+          if rc.get("address", "").split("[")[0] in protected
+          and "delete" in rc.get("change", {}).get("actions", [])
+      ]
+      if blocked:
+          print("BLOCKED destructive plan changes on protected resources:", blocked, file=sys.stderr)
+          sys.exit(1)
+      print("Plan safety check passed: no protected resources will be destroyed or replaced.")
+      PY
+    - terraform -chdir="$TF_ROOT" apply -input=false tfplan
+    - &rollout_terraform_deploy |
+      NS="$(terraform -chdir="$TF_ROOT" output -raw namespace)"
+      microk8s kubectl rollout restart deployment/frontend deployment/api deployment/messages -n "$NS"
+      for deployment in api-db messages-db api messages frontend proxy; do
+        microk8s kubectl rollout status "deployment/$deployment" -n "$NS" --timeout=180s
+      done
+
+verify:deployment:
+  stage: verify
+  extends: .microk8s-env
+  needs:
+    - terraform:apply
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "pipeline" && $QATU_AZURE_ENABLED != "true"'
+  script:
+    - terraform -chdir="$TF_ROOT" init -input=false -reconfigure
+    - terraform -chdir="$TF_ROOT" output
+    - &verify_terraform_deploy |
+      NS="$(terraform -chdir="$TF_ROOT" output -raw namespace)"
+      NODE_PORT="$(terraform -chdir="$TF_ROOT" output -raw proxy_node_port)"
+      microk8s kubectl get namespace,pods,deployments,services,pvc,hpa -n "$NS"
+      microk8s kubectl wait --for=condition=ScalingActive hpa/api hpa/frontend -n "$NS" --timeout=180s
+      microk8s kubectl top pods -n "$NS"
+      curl -fsS --max-time 30 -o /dev/null "http://127.0.0.1:${NODE_PORT}/"
+      curl -fsS --max-time 30 -o /dev/null "http://127.0.0.1:${NODE_PORT}/api/products/all"
+
+deploy:azure:
+  stage: deploy
+  resource_group: qatu-azure
+  tags:
+    - qatu-azure
+  needs:
+    - validate:compose
+    - validate:nginx
+    - validate:terraform
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $QATU_AZURE_ENABLED == "true"'
+  environment:
+    name: azure
+    url: $QATU_AZURE_URL
+  script:
+    - umask 077
+    - export KUBE_CONFIG_PATH="$HOME/.kube/config"
+    - export TF_VAR_kubeconfig_path="$KUBE_CONFIG_PATH"
+    - test -s "$HOME/.config/qatu/azure.tfvars.json"
+    - test -n "${TF_VAR_registry_username:-}" && test -n "${TF_VAR_registry_password:-}"
+    - trap 'rm -f -- "$TF_ROOT/tfplan"' EXIT
+    - terraform -chdir="$TF_ROOT" init -input=false -reconfigure
+    - terraform -chdir="$TF_ROOT" plan -input=false -no-color -var-file="$HOME/.config/qatu/azure.tfvars.json" -out=tfplan
+    - *protect_terraform_plan
+    - terraform -chdir="$TF_ROOT" apply -input=false tfplan
+    - *rollout_terraform_deploy
+    - *verify_terraform_deploy
+
+verify:azure:
+  stage: verify
+  image:
+    name: curlimages/curl:8.14.1
+    entrypoint: [""]
+  needs:
+    - deploy:azure
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $QATU_AZURE_ENABLED == "true"'
+  script:
+    - |
+      base="${QATU_AZURE_URL:?Configure the public HTTPS URL for Azure}"
+      curl -fsS --retry 4 --retry-max-time 30 --max-time 12 -o /dev/null "$base/"
+      curl -fsS --retry 4 --retry-max-time 30 --max-time 12 -o /dev/null "$base/api/products/all"
+      status="$(curl -sS --retry 4 --retry-max-time 30 --max-time 12 -o /dev/null -w '%{http_code}' "$base/api/messages/conversation")"
+      test "$status" = 401
+
+verify:autoscaling:
+  stage: verify
+  extends: .microk8s-env
+  needs:
+    - verify:deployment
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "pipeline" && $QATU_AZURE_ENABLED != "true" && $RUN_AUTOSCALING_TEST == "true"'
+  script:
+    - &verify_autoscaling |
+      terraform -chdir="$TF_ROOT" init -input=false -reconfigure
+      NS="$(terraform -chdir="$TF_ROOT" output -raw namespace)"
+      python3 scripts/test-autoscaling.py --kubectl "microk8s kubectl" --namespace "$NS" --output evidence
+  artifacts: &autoscaling_evidence
+    when: always
+    paths:
+      - evidence/
+    expire_in: 7 days
+
+verify:autoscaling:azure:
+  stage: verify
+  tags:
+    - qatu-azure
+  needs:
+    - deploy:azure
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $QATU_AZURE_ENABLED == "true" && $RUN_AUTOSCALING_TEST == "true"'
+  script:
+    - export KUBE_CONFIG_PATH="$HOME/.kube/config"
+    - *verify_autoscaling
+  artifacts: *autoscaling_evidence

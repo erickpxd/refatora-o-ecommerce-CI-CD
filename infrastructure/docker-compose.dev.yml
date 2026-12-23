@@ -1,0 +1,131 @@
+services:
+  api-db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${API_POSTGRES_DB:-qatu}
+      POSTGRES_USER: ${API_POSTGRES_USER:-qatu}
+      POSTGRES_PASSWORD: ${API_POSTGRES_PASSWORD:-qatu_dev_password}
+    ports:
+      - "${API_DB_PORT:-5432}:5432"
+    volumes:
+      - api-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [qatu-dev]
+
+  messages-db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${MESSAGES_POSTGRES_DB:-qatu_messages}
+      POSTGRES_USER: ${MESSAGES_POSTGRES_USER:-qatu_messages}
+      POSTGRES_PASSWORD: ${MESSAGES_POSTGRES_PASSWORD:-qatu_messages_dev}
+    ports:
+      - "${MESSAGES_DB_PORT:-5433}:5432"
+    volumes:
+      - messages-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [qatu-dev]
+
+  api:
+    image: qatu-api:local
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${API_POSTGRES_USER:-qatu}:${API_POSTGRES_PASSWORD:-qatu_dev_password}@api-db:5432/${API_POSTGRES_DB:-qatu}
+      JWT_SECRET: ${JWT_SECRET:-qatu-local-secret}
+      PORT: 3000
+      NODE_ENV: development
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost,http://localhost:3001}
+      FEATURE_NEW_CHECKOUT: ${FEATURE_NEW_CHECKOUT:-false}
+    depends_on:
+      api-db:
+        condition: service_healthy
+    ports:
+      - "${API_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/products/all >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      qatu-dev:
+        aliases: [backend-dev]
+
+  messages:
+    image: qatu-mensagens:local
+    build:
+      context: ../nginx
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${MESSAGES_POSTGRES_USER:-qatu_messages}:${MESSAGES_POSTGRES_PASSWORD:-qatu_messages_dev}@messages-db:5432/${MESSAGES_POSTGRES_DB:-qatu_messages}
+      JWT_SECRET: ${JWT_SECRET:-qatu-local-secret}
+      PORT: 3002
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost,http://localhost:3001}
+    depends_on:
+      messages-db:
+        condition: service_healthy
+    ports:
+      - "${MESSAGES_PORT:-3002}:3002"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3002/health >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      qatu-dev:
+        aliases: [messages-dev]
+
+  frontend:
+    image: qatu-app:local
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      PORT: 3001
+      HOSTNAME: 0.0.0.0
+      NEXT_PUBLIC_API_URL: /api
+      NEXT_PUBLIC_MESSAGES_URL: /api/messages
+    depends_on: [api, messages]
+    ports:
+      - "${APP_PORT:-3001}:3001"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/ >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      qatu-dev:
+        aliases: [frontend-dev]
+
+  proxy:
+    image: nginx:alpine
+    restart: unless-stopped
+    environment:
+      ACTIVE_COLOR: dev
+    volumes:
+      - ./nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+    ports:
+      - "${PROXY_PORT:-80}:80"
+    depends_on: [api, messages, frontend]
+    networks: [qatu-dev]
+
+networks:
+  qatu-dev:
+    driver: bridge
+
+volumes:
+  api-pgdata:
+  messages-pgdata:
