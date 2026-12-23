@@ -1,6 +1,6 @@
 # Qatu Marketplace — CI/CD e infraestrutura
 
-O Qatu é um marketplace acadêmico para cadastro de produtos, compras, vendas e
+O Qatu é um marketplac para cadastro de produtos, compras, vendas e
 conversas entre usuários. Este monorepo reúne a aplicação web, a API do
 marketplace, o serviço de mensagens e a infraestrutura usada para testar,
 empacotar e implantar a stack.
